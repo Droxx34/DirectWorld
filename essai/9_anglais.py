@@ -1,10 +1,11 @@
 """Tout en anglais, du meuble créé à l'annulation : serveur lancé avec -Duser.language=en, puis
-LC_ALL=en_US.UTF-8 SERVEUR=<dossier> JEU=<client.jar> python 9_anglais.py"""
+LC_ALL=en_US.UTF-8 BLENDER_USER_RESOURCES=<dossier temporaire> SERVEUR=<dossier> JEU=<client.jar> python 9_anglais.py"""
 import tempfile
 from outils import *
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender'))
 sys.dont_write_bytecode = True
+import bac_a_sable  # s'arrête si Blender n'est pas à l'écart
 import bpy
 import addon_utils
 addon_utils.enable('directworld', default_set=True)

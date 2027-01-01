@@ -1,14 +1,16 @@
 """« En direct » : Claude écrit un meuble dans un fichier, Blender le construit, le retouche et l'envoie. Sans fenêtre, donc sans Ctrl + Z.
-SERVEUR=<dossier> blender -b --factory-startup --python 10_direct.py ; puis joueur/recevoir.js, serveur allumé (le robot doit être là avant l'envoi : -e l'attend)."""
+BLENDER_USER_RESOURCES=<dossier temporaire> SERVEUR=<dossier> blender -b --factory-startup --python 10_direct.py ; puis joueur/recevoir.js, serveur allumé (le robot doit être là avant l'envoi : -e l'attend)."""
 import json
 import os
 import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 S = os.environ['SERVEUR'].rstrip('/') + '/'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender'))
 sys.dont_write_bytecode = True
+import bac_a_sable  # s'arrête si Blender n'est pas à l'écart
 import bpy
 import addon_utils
 

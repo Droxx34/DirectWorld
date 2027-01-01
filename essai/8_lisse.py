@@ -1,10 +1,11 @@
-"""Meubles lisses (Minecraft 26.1 et plus), de Blender au serveur, puis relus dans Blender : SERVEUR=<dossier> JEU=<client.jar> python 8_lisse.py [-r]"""
+"""Meubles lisses (Minecraft 26.1 et plus), de Blender au serveur, puis relus dans Blender : BLENDER_USER_RESOURCES=<dossier temporaire> SERVEUR=<dossier> JEU=<client.jar> python 8_lisse.py [-r]"""
 import tempfile
 from outils import *
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender'))
 sys.dont_write_bytecode = True
+import bac_a_sable  # s'arrête si Blender n'est pas à l'écart
 import bpy
 import addon_utils
 addon_utils.enable('directworld', default_set=True)

@@ -1,3 +1,4 @@
+import os,sys;sys.dont_write_bytecode=True;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));import bac_a_sable
 import bpy,socket,threading,queue,io,contextlib,traceback
 Q=queue.Queue()
 def srv():

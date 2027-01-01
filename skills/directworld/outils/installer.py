@@ -232,8 +232,31 @@ def rc(*a, texte=True):
     r = subprocess.run([rclone() or sys.exit("rclone : absent, voir references/installer.md"), *a], capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
     if r.returncode:
         l = r.stderr.decode('utf-8', 'replace').strip().splitlines()
+        if 'host key mismatch' in ' '.join(l) or 'no key is pinned' in ' '.join(l):
+            sys.exit("L'identité du serveur a changé, rien n'a été envoyé. Arrête-toi : la personne demande à son hébergeur s'il l'a réinstallé, "
+                     "puis le relie à nouveau dans Blender en cochant « Accepter la nouvelle identité du serveur »")
         raise OSError(re.sub(r'\b\d+(\.\d+){3}\b', '…', l[-1][-200:]) if l else 'rclone : erreur sans détail')
     return r.stdout.decode('utf-8', 'replace') if texte else r.stdout
+
+
+def identite():
+    """SFTP : un accès fait avant la 0.8.1 ne vérifiait pas à qui il parle. rclone retient l'identité du serveur, une seule fois.
+    La configuration est lue ici sans jamais être montrée : il n'en sort que l'empreinte, qui n'est pas un secret."""
+    def lire():
+        return dict([m.strip() for m in l.split('=', 1)] for l in rc('config', 'show', 'directworld').splitlines() if '=' in l)
+    r = lire()
+    if r.get('type') != 'sftp':
+        return print('Identité   : pas vérifiée, c\'est du FTP simple (le mot de passe passe en clair)' if r.get('explicit_tls') != 'true' else 'Identité   : certificat vérifié (FTPS)')
+    if not r.get('host_keys') and not r.get('known_hosts_file'):
+        try:
+            rc('lsf', '--dirs-only', '--sftp-pin-host-key', 'directworld:')
+        except OSError as e:
+            if 'unknown flag' not in str(e):
+                raise
+            sys.exit("rclone est trop ancien pour vérifier l'identité du serveur : « rclone selfupdate » ou « winget upgrade Rclone.Rclone » (1.75 ou plus)")
+        r = lire()
+    cles = [c.split()[-1] for c in r.get('host_keys', '').strip('"').split(',') if c.strip()]
+    print('Identité   : retenue,', ', '.join('SHA256:' + base64.b64encode(hashlib.sha256(base64.b64decode(c)).digest()).decode().rstrip('=') for c in cles) or 'known_hosts')
 
 
 def dossier_distant(acces):
@@ -269,6 +292,8 @@ def envoyer(f, vers):
 
 
 def distant(acces, minecraft, oui):
+    if acces.split(':')[0] == 'directworld' and 'directworld:' in rc('listremotes').split():
+        identite()
     d = dossier_distant(acces)
     la = {n: int(t) for t, n in (l.split(';', 1) for l in rc('lsf', '--files-only', '--format', 'sp', d).splitlines() if l.lower().endswith('.jar'))}
     connus = {'WorldEdit': r'worldedit', 'CraftEngine': r'craft-?engine', 'Oraxen': r'oraxen', 'Nexo': r'nexo', 'ItemsAdder': r'itemsadder'}

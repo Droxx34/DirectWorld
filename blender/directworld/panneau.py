@@ -22,6 +22,7 @@ IMAGES = None                 # petites images, données à l'interface
 VISIBLES = []                 # meubles dont l'image est demandée
 TRAVAIL = {'fil': None}       # une seule opération avec le serveur à la fois
 SALE = {'oui': True, 'relire': True}
+IDENTITE = {'change': False}  # le serveur SFTP n'est plus celui qu'on connaît : « Relier » propose de l'accepter
 CLASSEUR = {'r': None}        # tri.Rangement du dossier du PC
 DEMANDE = {'ids': [], 'texte': '', 'vu': 0.}        # ce que Claude est en train de ranger
 
@@ -415,7 +416,15 @@ class Actualiser(bpy.types.Operator):
             dire((tr("1 zone trouvée : ") + l[0] if len(l) == 1 else tr("{} zones : choisis-en une dans la case", len(l)))
                  if l else tr("Aucune zone : en jeu, /directworld exporter <nom>"))
 
-        en_fond(tr("Lecture du serveur…"), lambda: sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz')), fini)
+        def travail():
+            try:
+                s.retenir_identite()
+                return sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz'))
+            except sources.AutreServeur:
+                IDENTITE['change'] = True
+                raise
+
+        en_fond(tr("Lecture du serveur…"), travail, fini)
         return {'FINISHED'}
 
 
@@ -428,6 +437,8 @@ class Relier(bpy.types.Operator):
     port: IntProperty(name=tr("Port"), default=22, min=1, max=65535)
     utilisateur: StringProperty(name=tr("Utilisateur"))
     mot_de_passe: StringProperty(name=tr("Mot de passe"), subtype='PASSWORD', options={'SKIP_SAVE'})
+    nouvelle: BoolProperty(name=tr("Accepter la nouvelle identité du serveur"), options={'SKIP_SAVE'},
+                           description=tr("Seulement si ton hébergeur a réinstallé ou déplacé ton serveur"))
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self, width=420)
@@ -439,17 +450,28 @@ class Relier(bpy.types.Operator):
         c.row().prop(self, 'genre', expand=True)
         for n in ('hote', 'port', 'utilisateur', 'mot_de_passe'):
             c.prop(self, n)
+        if IDENTITE['change'] and self.genre == 'SFTP':
+            c.prop(self, 'nouvelle')
 
     def execute(self, context):
-        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, self.mot_de_passe)
+        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, self.mot_de_passe, self.nouvelle and IDENTITE['change'])
         self.mot_de_passe = ''
+
+        def travail():
+            try:
+                d = sources.relier(r, 'directworld', *a)
+            except sources.AutreServeur:
+                IDENTITE['change'] = True
+                raise
+            IDENTITE['change'] = False
+            return d
 
         def fini(d):
             reglages().distant = d
             bpy.ops.wm.save_userpref()
             bpy.ops.directworld.actualiser()
 
-        en_fond(tr("Connexion au serveur…"), lambda: sources.relier(r, 'directworld', *a), fini)
+        en_fond(tr("Connexion au serveur…"), travail, fini)
         return {'FINISHED'}
 
 

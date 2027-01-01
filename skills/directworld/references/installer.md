@@ -30,7 +30,7 @@ Serveur hébergé ailleurs : demande le résultat de `/version` et `/plugins`.
 | WorldEdit | installe-le toi-même, étape 4 (gratuit) |
 | Un plugin de meubles | CraftEngine : gratuit (GPL-3), tu l'installes toi-même, étape 4. Elle a déjà Oraxen, Nexo, ItemsAdder ou un plugin à elle : garde-le, n'en ajoute pas un deuxième (`adapter.md` pour les autres qu'Oraxen) |
 | Elle préfère Oraxen | **payant** : la personne l'achète et le télécharge ([SpigotMC](https://www.spigotmc.org/resources/oraxen.72448/) ou [BuiltByBit](https://builtbybit.com/resources/oraxen-custom-items-blocks-more.16594/)), tu l'installes, étape 4. N'en prends jamais une copie ailleurs, pas même sur le dépôt Maven d'Oraxen : sa licence l'exige |
-| rclone, si le serveur est à distance | Windows `winget install Rclone.Rclone`, Mac `brew install rclone`, sinon rclone.org/install. Avec son accord |
+| rclone, si le serveur est à distance | Windows `winget install Rclone.Rclone`, Mac `brew install rclone`, sinon rclone.org/install. Il faut 1.75 ou plus (`rclone version`) ; trop ancien : `rclone selfupdate`. Avec son accord |
 
 ## 3. Le module Blender
 

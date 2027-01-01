@@ -41,7 +41,8 @@ matière : le meuble est plus léger en jeu, et plus court à écrire.
 1. Demande : « Je l'envoie sur ton serveur ? » Si `clic` vaut `commande`, montre la commande. **Attends son oui**, pour ce meuble et cette version. Elle peut aussi cliquer
    « Envoyer en jeu » elle-même.
 2. Après son oui seulement, écris `~/DirectWorld/direct/envoyer.json` : `{"nom": "Tabouret"}`. C'est Blender qui envoie, avec l'accès déjà réglé.
-3. `retour.json` dit `envoye`, ou `erreur` et sa `raison` (« Un envoi est déjà en cours » : réessaie).
+3. `retour.json` dit `attend` si elle a coché « Demander avant chaque envoi » : dis-lui de cliquer « Envoyer » dans Blender ; `pas_envoye` : elle a refusé, n'insiste pas.
+   Il dit enfin `envoye`, ou `erreur` et sa `raison` (« Un envoi est déjà en cours » : réessaie).
 4. Dis-lui : « Dans le jeu, clique **Le recevoir** dans le tchat : tu l'auras en main. » Le message arrive en moins de dix secondes aux joueurs qui ont le droit
    `directworld.admin`. Rien ne s'ajoute sans ce clic, car chaque ajout recharge le pack de tous les joueurs. Raté ? `/directworld recevoir <id>`.
 

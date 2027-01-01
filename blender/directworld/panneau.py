@@ -37,6 +37,8 @@ class Reglages(bpy.types.AddonPreferences):
     distant: StringProperty(name=tr("Dossier « plugins » du serveur"), description=tr("Un dossier de ce PC (serveur local, lecteur réseau), "
                             "ou « nom:chemin/plugins » d'un accès rclone déjà réglé"))
     direct: BoolProperty()                                    # le choix reste d'un démarrage à l'autre ; éteint la première fois
+    confirmer: BoolProperty(name=tr("Demander avant chaque envoi"), description=tr("Quand Claude veut envoyer un meuble, Blender te le demande d'abord"),
+                            update=lambda s, c: garder_reglages())
     empreinte: StringProperty(options={'HIDDEN'})            # SHA256 de la clé du serveur, comme l'écrivent les hébergeurs
     rclone: StringProperty(name="rclone", default='rclone', description=tr("Le programme rclone, si le serveur est à distance"))
     local: StringProperty(name=tr("Dossier de travail"), default=os.path.join(os.path.expanduser('~'), 'DirectWorld'), subtype='DIR_PATH')
@@ -404,7 +406,12 @@ def suivre_direct(z):
             direct.ecouter(d, True, minecraft=z.minecraft if z else None, serveur=not serveur().souci())
             envoi = direct.a_envoyer(d)
             if envoi:
-                envoyer_direct(envoi)
+                if reglages().confirmer and c and c.fini and c.nom == envoi and c.vivant():
+                    direct.C['demande'] = envoi
+                    direct.repondre(d, 'attend', nom=envoi)
+                    redessiner()
+                else:
+                    envoyer_direct(envoi)
             for nom, texte in direct.arrives(d):
                 try:
                     if texte is None:
@@ -423,7 +430,7 @@ def suivre_direct(z):
                     c = direct.C['c'] = direct.Chantier(m, nom)
                     if c.neuf:
                         direct.montrer(c)
-                direct.C['pause'] = direct.C['vite'] = False
+                direct.C.update(pause=False, vite=False, demande='')           # une retouche : l'accord se redemande
                 dire("")
         if c is None or c.fini or direct.C['pause'] or bpy.context.mode != 'OBJECT' or Placer.actif or deplacement_en_cours():
             return None
@@ -454,7 +461,7 @@ def finir_direct(c, dossier):
 
 
 def envoyer_direct(nom):
-    c, d = direct.C['c'], ici('direct')
+    c, d, direct.C['demande'] = direct.C['c'], ici('direct'), ''
     non = tr("« {} » n'est pas le meuble construit en direct", nom) if not c or not c.fini or c.nom != nom or not c.vivant() \
         else tr("Un envoi est déjà en cours") if TRAVAIL['fil'] else ''
     if not non:
@@ -1093,6 +1100,9 @@ class DirectGeste(bpy.types.Operator):
     def execute(self, context):
         if self.quoi == 'envoyer' and direct.C['c']:
             envoyer_direct(direct.C['c'].nom)
+        elif self.quoi == 'refuser':
+            direct.repondre(ici('direct'), 'pas_envoye', nom=direct.C['demande'])
+            direct.C['demande'] = ''
         elif self.quoi == 'vite':
             direct.C.update(vite=True, pause=False)
         else:
@@ -1317,10 +1327,14 @@ class PanneauDirect(Base, bpy.types.Panel):
         elif c.vivant():
             k = l.column(align=True)
             k.label(text=tr("« {} » est prêt", c.nom), icon='CHECKMARK')
-            lignes(k, tr("Une retouche ? Dis-la à Claude."), context, 'BLANK1')
-            r = l.row()
+            demande = bool(direct.C['demande'])
+            lignes(k, tr("Claude veut l'envoyer en jeu. D'accord ?") if demande else tr("Une retouche ? Dis-la à Claude."), context, 'QUESTION' if demande else 'BLANK1')
+            r = l.row(align=True)
             r.scale_y, r.enabled = 1.3, not TRAVAIL['fil']
-            r.operator('directworld.direct_geste', text=tr("Envoyer en jeu"), icon='EXPORT').quoi = 'envoyer'
+            r.operator('directworld.direct_geste', text=tr("Envoyer") if demande else tr("Envoyer en jeu"), icon='EXPORT').quoi = 'envoyer'
+            if demande:
+                r.operator('directworld.direct_geste', text=tr("Refuser"), icon='X').quoi = 'refuser'
+        l.prop(reglages(), 'confirmer')
         message(l, context)
 
 

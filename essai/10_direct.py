@@ -136,6 +136,18 @@ if '-e' in sys.argv:
 ecrire('envoyer.json', {'nom': 'Tabouret direct'})
 passe()
 verif(f'envoyé {retour()}', retour()['etat'] == 'envoye' and os.path.isfile(f) and not os.path.exists(os.path.join(d, 'envoyer.json')))
+os.remove(f)
+P.confirmer = True
+ecrire('envoyer.json', {'nom': 'Tabouret direct'})
+passe()
+verif('« demander avant » : rien ne part tout seul', retour()['etat'] == 'attend' and not os.path.exists(f))
+bpy.ops.directworld.direct_geste(quoi='refuser')
+passe()
+verif('refusé dans Blender', retour()['etat'] == 'pas_envoye' and not os.path.exists(f))
+ecrire('envoyer.json', {'nom': 'Tabouret direct'})
+passe()
+bpy.ops.directworld.direct_geste(quoi='envoyer')
+verif('accepté dans Blender', retour()['etat'] == 'envoye' and os.path.exists(f))
 f = os.path.join(bpy.utils.user_resource('CONFIG'), 'userpref.blend')
 if os.path.exists(f):
     os.remove(f)

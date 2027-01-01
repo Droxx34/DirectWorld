@@ -29,7 +29,7 @@ CHOIX = {'pose': ('sol', 'mur', 'plafond'), 'clic': ('rien', 'asseoir', 'coffre'
 GARDES = ('nom', 'categorie', 'pose', 'solide', 'avant', 'clic', 'rangees', 'commande')
 COULEUR = re.compile(r'#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?')
 
-VU, C = {}, {'c': None, 'pause': False, 'vite': False, 'tour': 0., 'etat': 0.}         # fichiers déjà lus ; le chantier en cours ou le dernier fini
+VU, C = {}, {'c': None, 'demande': '', 'pause': False, 'vite': False, 'tour': 0., 'etat': 0.}         # fichiers déjà lus ; le chantier en cours ou le dernier fini
 
 
 # ───────────────────────────── lire : rien de ce qui passe ici ne peut figer ou abîmer la scène
@@ -289,4 +289,4 @@ def a_envoyer(dossier):
 
 def oublier():
     """Ctrl + Z pendant la construction, ou autre fichier .blend ouvert."""
-    C.update(c=None, pause=False, vite=False)
+    C.update(c=None, demande='', pause=False, vite=False)

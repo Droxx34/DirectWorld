@@ -368,4 +368,9 @@ EN = {
     "Reprendre": "Resume",
     "Pause": "Pause",
     "Blender est lancé avec ses réglages d'usine : ces réglages ne seront pas gardés.": "Blender was started with factory settings: these settings will not be kept.",
+    "Demander avant chaque envoi": "Ask before each send",
+    "Quand Claude veut envoyer un meuble, Blender te le demande d'abord": "When Claude wants to send furniture, Blender asks you first",
+    "Claude veut l'envoyer en jeu. D'accord ?": "Claude wants to send it to the game. OK?",
+    "Refuser": "Refuse",
+    "Envoyer": "Send",
 }

@@ -126,7 +126,11 @@ if '-e' in sys.argv:
 ecrire('envoyer.json', {'nom': 'Tabouret direct'})
 passe()
 verif(f'envoyé {retour()}', retour()['etat'] == 'envoye' and os.path.isfile(f) and not os.path.exists(os.path.join(d, 'envoyer.json')))
+f = os.path.join(bpy.utils.user_resource('CONFIG'), 'userpref.blend')
+if os.path.exists(f):
+    os.remove(f)
 bpy.ops.directworld.direct()
+verif(f'réglages de Blender : {"jamais touchés avec --factory-startup" if bpy.app.factory_startup else "gardés"}', os.path.exists(f) != bpy.app.factory_startup)
 with open(os.path.join(d, 'etat.json')) as r:
     verif('éteint', json.load(r)['actif'] is False)
 sys.exit(f'{len(rate)} ratés' if rate else 0)

@@ -1,7 +1,6 @@
 """À importer avant tout essai qui ouvre Blender : il s'arrête si Blender pourrait écrire dans les vrais réglages de la personne.
 
-Le module enregistre les préférences de Blender. Lancé avec --factory-startup, un essai remplacerait donc les siennes par des réglages d'usine.
---factory-startup n'en protège pas : il faut BLENDER_USER_RESOURCES, sur un dossier temporaire qui existe déjà."""
+Le module enregistre les préférences de Blender, sauf avec --factory-startup depuis la 0.9.1. Ne compte pas là-dessus : il faut BLENDER_USER_RESOURCES, sur un dossier temporaire qui existe déjà."""
 import os
 import sys
 import tempfile

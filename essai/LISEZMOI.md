@@ -1,5 +1,5 @@
 **Essais qui ouvrent Blender (`5_` à `10_`, `connecteur_dans_blender.py`) : jamais avec les vrais réglages de la personne.** Ils enregistrent des préférences ;
-avec `--factory-startup` seul, ils remplaceraient les siennes par des réglages d'usine. Crée d'abord un dossier temporaire, puis donne-le à Blender :
+avec `--factory-startup` seul, ils pourraient remplacer les siennes par des réglages d'usine. Crée d'abord un dossier temporaire, puis donne-le à Blender :
 `export BLENDER_USER_RESOURCES=$(mktemp -d)` (Windows, PowerShell : `$env:BLENDER_USER_RESOURCES = (New-Item -ItemType Directory "$env:TEMP\dw_essai").FullName`).
 Sans ça, `bac_a_sable.py` les arrête tout de suite, avant toute écriture. Un nouvel essai avec Blender commence par `import bac_a_sable`.
 

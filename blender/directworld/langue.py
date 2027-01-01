@@ -367,4 +367,5 @@ EN = {
     "« {} » est prêt": "\"{}\" is ready",
     "Reprendre": "Resume",
     "Pause": "Pause",
+    "Blender est lancé avec ses réglages d'usine : ces réglages ne seront pas gardés.": "Blender was started with factory settings: these settings will not be kept.",
 }

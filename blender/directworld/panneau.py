@@ -80,6 +80,12 @@ def combien(n):
     return tr("{} meubles" if n > 1 else "{} meuble", n)
 
 
+def garder_reglages():
+    """Enregistre les préférences. Jamais si Blender est lancé avec --factory-startup : les réglages d'usine remplaceraient ceux de la personne."""
+    if not bpy.app.factory_startup:
+        bpy.ops.wm.save_userpref()
+
+
 def dire(texte, souci=False):
     e = bpy.context.scene.directworld
     e.message, e.souci = texte, souci
@@ -567,7 +573,7 @@ class Relier(bpy.types.Operator):
 
         def fini(d):
             reglages().distant, reglages().empreinte = d
-            bpy.ops.wm.save_userpref()
+            garder_reglages()
             bpy.ops.directworld.actualiser()
 
         en_fond(tr("Connexion au serveur…"), travail, fini)
@@ -1069,7 +1075,7 @@ class Direct(bpy.types.Operator):
     def execute(self, context):
         r = reglages()
         r.direct = not r.direct
-        bpy.ops.wm.save_userpref()
+        garder_reglages()
         direct.oublier()
         try:
             direct.ecouter(ici('direct'), False)
@@ -1290,6 +1296,8 @@ class PanneauDirect(Base, bpy.types.Panel):
         r = l.row()
         r.scale_y = 1.3
         r.operator('directworld.direct', text=tr("En direct : allumé") if oui else tr("En direct : éteint"), icon='RADIOBUT_ON' if oui else 'RADIOBUT_OFF', depress=oui)
+        if bpy.app.factory_startup:
+            lignes(l, tr("Blender est lancé avec ses réglages d'usine : ces réglages ne seront pas gardés."), context, 'INFO')
         if not oui:
             lignes(l, tr("Allume, puis demande un meuble à Claude : il se construit ici, sous tes yeux."), context, 'INFO')
             return

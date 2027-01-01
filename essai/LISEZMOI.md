@@ -27,11 +27,13 @@ Langues : lancer le serveur des essais avec `-Duser.language=fr` et `LC_ALL=fr_F
 module a son anglais. `joueur/langues.js` : un joueur français, un anglais, un allemand. `9_anglais.py` : tout en anglais, serveur en `-Duser.language=en`.
 `11_arrivee.py` : un meuble envoyé entre tout seul au catalogue de la zone ouverte et dans sa catégorie ; une retouche change celui qui est placé. Même commande que `6_nouveau.py`.
 `12_page.js` : la page d'installation, avec et sans base ; aucune ligne ne doit tourner sans fin. `node essai/12_page.js` (Playwright), `LANGUE_EN=1` pour l'anglais.
+`13_sftp.py` : un hébergeur SFTP qui ne répond jamais aux commandes ; relier, lire, envoyer, accès d'avant la 0.10.4, `installer.py`. `python essai/13_sftp.py <rclone>` (paramiko).
 `10_direct.py` : la création en direct et tout ce qu'elle refuse ; `joueur/recevoir.js` ensuite : le message « Le recevoir », sur un serveur à deux places.
 `joueur/verifier.js` : `/directworld verifier`, quand le joueur a reçu, refusé ou raté le pack.
 
 ## Simulations (dossier `simulation`)
 
+- `serveur_sftp_muet.py` : un faux hébergeur SFTP qui accepte une commande et n'y répond jamais, ou qui les refuse.
 - `serveur_ftp.py` : un faux hébergeur FTP ou FTPS. FTPS : certificat au nom de `localhost`, donné à rclone par `SSL_CERT_FILE`.
 - `connecteur_dans_blender.py` : `blender --python` ce fichier, puis `envoyer_a_blender.py < script.py`. Même idée que le connecteur de Blender Lab.
 - Windows : Wine 9, avec Python, rclone, Java et `bpy` pour Windows. Ce que Wine n'a pas : `CopyFile2` (retirer `_winapi.CopyFile2`), `crealf`

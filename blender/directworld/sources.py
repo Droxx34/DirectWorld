@@ -9,6 +9,10 @@ import subprocess
 from .langue import tr
 
 
+# rclone lance une commande à la connexion pour deviner le shell ; certains hébergeurs l'acceptent et n'y répondent jamais, et tout reste bloqué.
+# Lister, lire et envoyer s'en passent. Donné à chaque appel : les accès réglés avant la 0.10.4 marchent ainsi sans rien refaire.
+SANS_SHELL = {'RCLONE_SFTP_SHELL_TYPE': 'none'}
+VITE = ('--contimeout', '15s', '--timeout', '30s', '--retries', '1', '--low-level-retries', '2')        # pour une simple liste
 RETENIR = '--sftp-pin-host-key'                              # rclone 1.75 : retient l'identité du serveur à la première connexion
 
 
@@ -35,6 +39,10 @@ class AutreServeur(OSError):
     """L'identité SFTP n'est plus celle retenue : serveur réinstallé, ou faux serveur entre les deux."""
 
 
+class Muet(OSError):
+    """Le serveur accepte la connexion, puis ne répond plus."""
+
+
 class SansPlugins(OSError):
     """Connecté, mais il n'y a pas de dossier « plugins »."""
 
@@ -58,8 +66,13 @@ class Serveur:
         return None
 
     def _lancer(self, *a):
-        r = subprocess.run([self.rclone, *a], capture_output=True, timeout=300, stdin=subprocess.DEVNULL,
-                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        if a[0] == 'lsf':
+            a += VITE
+        try:
+            r = subprocess.run([self.rclone, *a], capture_output=True, timeout=90 if a[0] == 'lsf' else 300, stdin=subprocess.DEVNULL,
+                               env={**os.environ, **SANS_SHELL}, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except subprocess.TimeoutExpired:
+            raise Muet(tr("Le serveur accepte la connexion mais ne répond pas : réessaie, puis demande à ton hébergeur")) from None
         if r.returncode:
             tout = r.stderr.decode('utf-8', 'replace')
             if 'host key mismatch' in tout or 'no key is pinned' in tout:
@@ -99,6 +112,8 @@ class Serveur:
         d = f'{self.distant}/DirectWorld'
         try:
             return self._noms('--files-only', f'{d}/{quoi}')
+        except (Muet, AutreServeur):
+            raise
         except OSError:
             for parent, enfant in ((self.distant, 'DirectWorld'), (d, quoi)):
                 if enfant + '/' not in self._noms('--dirs-only', parent):
@@ -182,7 +197,7 @@ def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_i
         raise OSError(tr("Il manque l'adresse, l'utilisateur ou le mot de passe"))
     try:
         return _relier(exe, nom, genre, hote, port, utilisateur.strip(), mot_de_passe, nouvelle_identite, garder)
-    except (SansPlugins, AutreServeur):
+    except (SansPlugins, AutreServeur, Muet):
         raise
     except (OSError, subprocess.TimeoutExpired) as ex:
         t = getattr(ex, 'tout', str(ex)).lower()
@@ -208,7 +223,7 @@ def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_ide
         raise OSError(tr("rclone n'a pas accepté le mot de passe"))
     # « nom=valeur », car un mot de passe brouillé peut commencer par un tiret, et rclone le prendrait pour une option
     reglages = ('sftp' if genre == 'SFTP' else 'ftp', 'host=' + hote, 'port=' + port, 'user=' + utilisateur, 'pass=' + r.stdout.decode().strip(),
-                *{'SFTP': ('set_modtime=false',), 'FTPS': ('explicit_tls=true',)}.get(genre, ()), '--no-obscure')
+                *{'SFTP': ('set_modtime=false', 'shell_type=none'), 'FTPS': ('explicit_tls=true',)}.get(genre, ()), '--no-obscure')
     sftp, cle = genre == 'SFTP', ''
     if sftp and not nouvelle_identite and nom + ':' in s._lancer('listremotes').decode('utf-8').split():
         avant = s._regle(nom)
@@ -236,11 +251,10 @@ def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_ide
 
 def _plugins(s, nom, *d_abord):
     """(dossiers vus, chemin du dossier « plugins » ou None)"""
-    vite = ('--contimeout', '15s', '--timeout', '30s', '--retries', '1', '--low-level-retries', '2')
-    vus = [n.rstrip('/') for n in s._lancer('lsf', '--dirs-only', *d_abord, *vite, nom + ':').decode('utf-8').split('\n') if n]
+    vus = [n.rstrip('/') for n in s._lancer('lsf', '--dirs-only', *d_abord, nom + ':').decode('utf-8').split('\n') if n]
     if 'plugins' in vus:
         return vus, 'plugins'
     for d in vus[:12]:                                       # « serveur1/plugins », « home/minecraft/plugins »…
-        if 'plugins/' in s._lancer('lsf', '--dirs-only', *vite, f'{nom}:{d}').decode('utf-8').split('\n'):
+        if 'plugins/' in s._lancer('lsf', '--dirs-only', f'{nom}:{d}').decode('utf-8').split('\n'):
             return vus, f'{d}/plugins'
     return vus, None

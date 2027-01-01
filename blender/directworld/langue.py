@@ -322,6 +322,7 @@ EN = {
     "Connecté, mais aucun dossier « plugins ». Dossiers vus : ": 'Connected, but there is no "plugins" folder. Folders seen: ',
     "le fichier relu sur le serveur est différent : renvoie-le": "the file read back from the server is different: send it again",
     "aucun": "none",
+    "Le serveur accepte la connexion mais ne répond pas : réessaie, puis demande à ton hébergeur": "The server accepts the connection but does not answer: try again, then ask your host",
     "sans détail": "no details",
     "Utilisateur ou mot de passe refusé par le serveur": "The server refused the user or password",
     "Certificat du serveur pas reconnu : écris le nom donné par l'hébergeur (pas une adresse en chiffres), ou choisis SFTP": "Server certificate not recognised: use the name given by your host (not a numeric address), or choose SFTP",

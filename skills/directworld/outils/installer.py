@@ -230,7 +230,14 @@ def rclone():
 
 
 def rc(*a, texte=True):
-    r = subprocess.run([rclone() or sys.exit("rclone : absent, voir references/installer.md"), *a], capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
+    # sans shell, et vite pour une liste : voir blender/directworld/sources.py
+    if a[0] == 'lsf':
+        a += ('--contimeout', '15s', '--timeout', '30s', '--retries', '1', '--low-level-retries', '2')
+    try:
+        r = subprocess.run([rclone() or sys.exit("rclone : absent, voir references/installer.md"), *a], capture_output=True, stdin=subprocess.DEVNULL,
+                           timeout=90 if a[0] == 'lsf' else 600, env={**os.environ, 'RCLONE_SFTP_SHELL_TYPE': 'none'})
+    except subprocess.TimeoutExpired:
+        raise OSError('il accepte la connexion mais ne répond pas. Réessaie une fois, puis la personne demande à son hébergeur') from None
     if r.returncode:
         l = r.stderr.decode('utf-8', 'replace').strip().splitlines()
         if 'host key mismatch' in ' '.join(l) or 'no key is pinned' in ' '.join(l):

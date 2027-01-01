@@ -130,6 +130,7 @@ Sinon, lis `references/meubles.md`, puis :
 
 | Message | Cause |
 |---|---|
+| Relié, mais Blender reste bloqué en lisant le serveur | module d'avant la 0.10.4 : mets-le à jour, `references/relier.md` |
 | « Claude construit… » n'apparaît pas | « En direct » éteint, Blender fermé, ou fichier écrit sur un autre ordinateur : `references/direct.md` |
 | Le message « Le recevoir » n'arrive pas | droit `directworld.admin` absent, ou plugin plus ancien que 0.9.0 : `/directworld ajouter <id>` |
 | Aucun plugin de meubles reconnu | CraftEngine ou Oraxen absent, ou en erreur au démarrage, ou adaptateur pas inscrit dans `DirectWorld.trouver` |

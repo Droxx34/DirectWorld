@@ -38,10 +38,11 @@ de passe en clair ; préférer SFTP quand l'hébergeur l'offre. Si l'hébergeur 
 |---|---|
 | Utilisateur ou mot de passe refusé | l'utilisateur complet (souvent `nom.abcd1234`), et le mot de passe du panneau, pas celui de Minecraft |
 | Pas de réponse | l'adresse sans `sftp://`, le port, SFTP ou FTP |
+| Le serveur accepte la connexion mais ne répond pas ; ou relié, mais Blender reste bloqué en lisant le serveur | le module a-t-il au moins la 0.10.4 ? Avant, certains hébergeurs SFTP bloquaient toute lecture : mets le module à jour, sans refaire « Relier ». Déjà à jour : réessaie, puis demande à l'hébergeur |
 | Connecté, mais aucun dossier « plugins » | écrire le chemin dans les préférences : `directworld:chemin/plugins` |
 | Certificat pas reconnu (FTPS) | le nom donné par l'hébergeur, pas une adresse en chiffres ; sinon SFTP |
 | L'identité du serveur a changé | l'hébergeur a-t-il réinstallé ou déplacé le serveur ? Oui : relier à nouveau, cocher « Accepter la nouvelle identité ». Non, ou pas sûr : ne pas cocher. Ne conseille jamais de cocher sans la réponse de l'hébergeur |
 | rclone est trop ancien | `rclone selfupdate`, ou `winget upgrade Rclone.Rclone`, `brew upgrade rclone` |
 | rclone est introuvable | relancer Blender, ou indiquer `rclone.exe` dans les préférences |
 
-Essayé avec un serveur de test : SFTP, FTP et FTPS, et aussi avec le rclone de Windows.
+Essayé avec un serveur de test : SFTP (même quand il ne répond pas aux commandes), FTP et FTPS, et aussi avec le rclone de Windows.

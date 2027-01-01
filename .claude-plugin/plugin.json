@@ -1,7 +1,7 @@
 {
   "name": "directworld",
   "displayName": "DirectWorld",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "description": "Furnish a Paper Minecraft server from Blender, with the furniture already on the server, and add new furniture made by Claude. In English and French.",
   "author": {
     "name": "Droxx34",

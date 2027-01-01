@@ -112,7 +112,7 @@ Sinon, lis `references/meubles.md`, puis :
 2. La personne ouvre la carte « Nouveau meuble », vérifie les réglages et clique « Envoyer ce meuble ».
 3. En jeu : elle clique « Le recevoir » dans le tchat, ou tape `/directworld ajouter <id>`. Le plugin de meubles refait son pack : les joueurs connectés le reçoivent à nouveau, donc
    regroupe les ajouts et évite les heures pleines.
-4. Attends quelques secondes, refais `/directworld exporter`, puis Ouvrir : le meuble est au catalogue.
+4. Quelques secondes après, il est dans le catalogue de la zone ouverte dans Blender, rangé dans sa catégorie. Pas là ? Bouton « Actualiser ».
 
 5. Sans Blender : `/directworld donner <id>` met le meuble dans l'inventaire, on le pose d'un clic droit. Suivi d'un joueur et d'un
    nombre, il le donne à quelqu'un. Marche avec tous les meubles du serveur, Tab les propose. Droit `directworld.donner` : opérateurs

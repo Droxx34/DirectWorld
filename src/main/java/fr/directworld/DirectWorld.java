@@ -443,6 +443,7 @@ public final class DirectWorld extends JavaPlugin {
             Map<Case, BlockData> remis = Murs.sansNous(w, faits);
             JsonObject o = new JsonObject();
             o.addProperty("format", Plan.FORMAT);
+            o.addProperty("quand", System.currentTimeMillis());
             o.addProperty("nom", nom);
             o.addProperty("monde", w.getName());
             o.addProperty("minecraft", Bukkit.getMinecraftVersion());
@@ -956,7 +957,8 @@ public final class DirectWorld extends JavaPlugin {
                     n.clic().equals("commande") ? Texte.de(", au clic : {}", n.commande()) : "").toString());
             ajoutes.put(id, m);
             annonces.put(id, m);
-            ok(qui, court ? "« {} » {}. <gray>Le pack se refait." : "« {} » {}. <gray>Le pack se refait. Pour l'avoir en main : /directworld donner {}. Pour le placer dans Blender : /directworld exporter, puis Ouvrir.",
+            prevenir(qui, n);
+            ok(qui, court ? "« {} » {}. <gray>Le pack se refait." : "« {} » {}. <gray>Le pack se refait, et il arrive dans le catalogue de Blender. Pour l'avoir en main : /directworld donner {}.",
                     id, refait ? Texte.de("refait") : Texte.de("ajouté à {}", meubles.plugin()), id);
             return true;
         } catch (IOException | RuntimeException ex) {
@@ -966,6 +968,23 @@ public final class DirectWorld extends JavaPlugin {
             refus(qui, "« {} » refusé : {}.", id, Texte.raison(ex));
             return false;
         }
+    }
+
+    /** Dépose pour Blender la fiche et l'aspect du meuble : il entre dans la zone ouverte sans la reprendre. */
+    private void prevenir(CommandSender qui, Nouveau n) {
+        try {
+            Meubles.Fiche f = meubles.fiche(n.id(), Texte.francais(qui));
+            Files.createDirectories(arrivee(n.id()).getParent());
+            Path t = arrivee(n.id()).resolveSibling(n.id() + ".tmp");
+            Files.write(t, n.arrivee(f, System.currentTimeMillis()));
+            Files.move(t, arrivee(n.id()), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException ex) {   // il est au catalogue quand même : un nouvel export le montrera
+            getLogger().warning(Texte.de("Meuble « {} » : Blender n'est pas prévenu : {}", n.id(), ex).toString());
+        }
+    }
+
+    private Path arrivee(String id) {
+        return getDataFolder().toPath().resolve("catalogue").resolve(id + ".zip");
     }
 
     private void retirer(CommandSender qui, String id) {
@@ -1000,6 +1019,7 @@ public final class DirectWorld extends JavaPlugin {
         }
         try {
             meubles.oublier(id);
+            Files.deleteIfExists(arrivee(id));
             ok(qui, "« {} » retiré de {}. <gray>Un exemplaire posé à la main dans une partie de la carte non chargée y reste. Le remettre : /directworld ajouter {}",
                     id, meubles.plugin(), id);
         } catch (IOException ex) {

@@ -12,6 +12,8 @@ To install it with Claude, read [START.md](START.md). In game: `//wand`, two cor
 arrange, send; in game: `/directworld place lounge`, and `/directworld undo lounge` removes everything. The plugin and the panel are in English or French,
 depending on the player's game and on the computer. The code comments and the rest of this page are in French.*
 
+Être prévenu de chaque nouvelle version / get an email for every new version: **Watch**, **Custom**, **Releases**, en haut de cette page.
+
 Pour l'installer avec Claude : [DEMARRER.md](DEMARRER.md). La suite est pour qui veut le code.
 
 Aménager une zone d'un serveur Minecraft depuis Blender, avec les meubles déjà installés sur le serveur.
@@ -57,6 +59,8 @@ Dans les préférences du module, indiquer le dossier `plugins` du serveur : un 
 - Des formes lisses, en couleurs unies, si le serveur et les joueurs sont en Minecraft 26.1 ou plus : 4 000 faces au plus.
 - **En direct** (carte du même nom, éteinte au départ) : Claude écrit `<dossier de travail>/direct/<meuble>.json`, Blender le construit élément par élément, sous tes yeux (`direct.py`).
 - Sinon, Claude le construit d'un appel : `atelier.fabriquer` (exemple en tête de `atelier.py`). Puis carte « Nouveau meuble » : envoyer.
+- Une fois ajouté au serveur, il entre tout seul dans le catalogue de Blender (`plugins/DirectWorld/catalogue/<id>.zip` : sa fiche et son modèle), rangé dans sa catégorie.
+  Dans le menu de CraftEngine aussi : la catégorie du serveur qui porte ce nom, sinon une nouvelle.
 - Au clic : rien, s'asseoir, ouvrir un coffre, lancer une commande (avec les droits du joueur qui clique).
 - Dans Oraxen : `items/directworld/<id>.yml`, et `pack/assets/directworld/`. Dans CraftEngine : `resources/directworld/`.
   Rien d'autre n'est touché. Le plugin refait alors son pack et l'envoie selon ses propres réglages.

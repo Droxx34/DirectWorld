@@ -75,6 +75,14 @@ public final class Oraxen implements Meubles {
         return OraxenItems.exists(id) && posable(id) ? lire(id, "", null) : null;
     }
 
+    /** Seulement pour un meuble ajouté par DirectWorld : on sait quel fichier lire. */
+    @Override
+    public Fiche fiche(String id, boolean francais) {
+        hauteurs.remove(id);
+        return OraxenItems.exists(id) && posable(id)
+                ? lire(id, id, YamlConfiguration.loadConfiguration(fichierObjet(id).toFile()).getConfigurationSection(id + ".mechanics.furniture")) : null;
+    }
+
     @Override
     public List<String> ids() {
         return OraxenItems.getMap().values().stream().flatMap(m -> m.keySet().stream()).filter(Oraxen::posable).sorted().toList();

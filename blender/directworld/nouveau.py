@@ -728,12 +728,12 @@ def construire(context, l, reglage, taille, version=None):
     if non:
         raise ValueError(non[0])
     mod = Modele(m, taille, reglage.pose)
-    commande = reglage.commande.strip()
+    commande, c = reglage.commande.strip(), CATEGORIES[int(reglage.categorie[1:])]
     if reglage.clic == 'commande' and not commande:
         raise ValueError(tr("Écris la commande à lancer au clic"))
     return dict(format=FORMAT, id=identifiant(reglage.nom), nom=reglage.nom.strip(), pose=reglage.pose, cases=cases(taille, reglage.pose),
                 solide=bool(reglage.solide), clic=reglage.clic, sieges=sieges(m, taille, reglage.pose) if reglage.clic == 'asseoir' else [],
-                rangees=reglage.rangees, commande=commande if reglage.clic == 'commande' else '',
+                categorie=[c, tri.EN_ANGLAIS[c]], rangees=reglage.rangees, commande=commande if reglage.clic == 'commande' else '',
                 deplacement=[float(v) for v in mod.deplacement], echelle=mod.echelle,
                 **(dict(modele=mod.json(), image=png64(mod.image)) if mod.elements else {}),
                 **(dict(lisse=mod.faces_lisses(), icone=png64(mod.vignette(128)[::-1])) if mod.lisse else {})), mod

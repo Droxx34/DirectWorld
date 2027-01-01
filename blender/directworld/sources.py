@@ -116,6 +116,27 @@ class Serveur:
         if not os.path.isfile(ici) or (os.path.getsize(ici), int(os.path.getmtime(ici))) != (a.st_size, int(a.st_mtime)):
             shutil.copy2(la, ici)
 
+    def arrivages(self, ici):
+        """Copie DirectWorld/catalogue : les meubles ajoutés au serveur depuis Blender. Ceux qu'on en a retirés partent aussi d'ici."""
+        la = {n for n in self.liste('catalogue') if re.fullmatch(r'[a-z0-9_-]+\.zip', n)}
+        os.makedirs(ici, exist_ok=True)
+        for n in os.listdir(ici):
+            if n.endswith('.zip') and n not in la:
+                os.remove(os.path.join(ici, n))
+        if la and self.par_rclone:
+            self._lancer('copy', '--include', '*.zip', f'{self.distant}/DirectWorld/catalogue', ici)
+        elif la:
+            for n in la:
+                self.prendre(f'DirectWorld/catalogue/{n}', os.path.join(ici, n))
+
+    def arrivage(self, id_, ici):
+        """Un seul, même si sa taille n'a pas changé. Une erreur si le serveur ne l'a pas encore."""
+        os.makedirs(ici, exist_ok=True)
+        if self.par_rclone:
+            self._lancer('copyto', '--ignore-times', f'{self.distant}/DirectWorld/catalogue/{id_}.zip', os.path.join(ici, id_ + '.zip'))
+        else:
+            self.prendre(f'DirectWorld/catalogue/{id_}.zip', os.path.join(ici, id_ + '.zip'))
+
     def envoyer(self, ici, chemin):
         """Envoie, puis relit sur le serveur. « --inplace » : certains SFTP refusent de renommer par-dessus un fichier."""
         with open(ici, 'rb') as f:

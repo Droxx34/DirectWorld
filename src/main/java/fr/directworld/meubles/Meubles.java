@@ -82,6 +82,11 @@ public interface Meubles {
     /** Fiche d'un meuble, ou null s'il n'existe pas. */
     Fiche fiche(String id);
 
+    /** La même avec son aperçu, comme dans le catalogue. */
+    default Fiche fiche(String id, boolean francais) {
+        return catalogue(francais).stream().filter(f -> f.id().equals(id)).findFirst().orElse(null);
+    }
+
     /** Les identifiants des meubles, pour compléter une commande. */
     default List<String> ids() {
         return catalogue().stream().map(Fiche::id).toList();

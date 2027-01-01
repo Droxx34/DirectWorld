@@ -2,6 +2,7 @@
 
 Une face = (points, uv, texture, teinte, bord) : quatre points en blocs (0..1), quatre uv (v vers le bas, 0..1), la
 texture « espace:chemin », la teinte (vrai : feuillage, herbe ; ou une couleur) et le côté caché par un voisin plein (« cullface »)."""
+import io
 import json
 import math
 import os
@@ -61,6 +62,14 @@ class Ressources:
                     for n in noms:
                         if n.startswith(d + 'assets/'):
                             self.ou[n[len(d):]] = (z, n)
+
+    def ajouter(self, octets):
+        """Un petit pack de plus, par-dessus les autres (gardé en mémoire : son fichier reste libre)."""
+        z = zipfile.ZipFile(io.BytesIO(octets))
+        for n in z.namelist():
+            if n.startswith('assets/') and not n.endswith('/'):
+                self.ou[n] = (z, n)
+                self.caches.pop(n, None)
 
     def lire(self, chemin):
         o = self.ou.get(chemin)

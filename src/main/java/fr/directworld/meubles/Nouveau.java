@@ -18,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -39,10 +41,11 @@ import org.bukkit.Bukkit;
  * @param image       PNG en base64
  * @param lisse       faces rondes ou penchées (Minecraft 26.1 au moins), ou null : 14 nombres chacune, voir face()
  * @param icone       PNG en base64 d'un meuble lisse, pour l'inventaire et la main
+ * @param categorie   sa catégorie, en français puis en anglais, ou null (outil Blender d'avant la 0.10)
  */
 public record Nouveau(int format, String id, String nom, String pose, List<int[]> cases, boolean solide, String clic, List<float[]> sieges,
                       int rangees, String commande, float[] deplacement, float echelle, JsonObject modele, String image,
-                      List<float[]> lisse, String icone) {
+                      List<float[]> lisse, String icone, List<String> categorie) {
 
     public static final int FORMAT = 2;
     private static final int MAX_CUBES = 512, MAX_IMAGE = 1024, MAX_BLOCS = 6, MAX_FACES = 4000;
@@ -70,6 +73,9 @@ public record Nouveau(int format, String id, String nom, String pose, List<int[]
         }
         if (!voulu.equals(id) || nom.isBlank() || nom.length() > 60 || !nom.chars().allMatch(c -> c >= ' ')) {
             return Texte.de("nom incorrect");
+        }
+        if (categorie != null && (categorie.size() != 2 || !categorie.stream().allMatch(c -> c.matches("[\\p{L}\\p{N} '-]{1,40}")))) {
+            return Texte.de("réglage inconnu");
         }
         if (!Set.of("sol", "mur", "plafond").contains(pose) || !Set.of("rien", "asseoir", "coffre", "commande").contains(clic)) {
             return Texte.de("réglage inconnu");
@@ -217,6 +223,34 @@ public record Nouveau(int format, String id, String nom, String pose, List<int[]
         racine.add("model", choix);
         l.put("items/" + id + ".json", texte(racine));
         return l;
+    }
+
+    /**
+     * Ce que Blender reçoit une fois le meuble au catalogue : sa fiche et ses fichiers du pack, pour le montrer sans reprendre
+     * toute la zone ni tout le pack.
+     */
+    public byte[] arrivee(Meubles.Fiche f, long quand) throws IOException {
+        Map<String, Meubles.Vue> vues = new LinkedHashMap<>();
+        f.vues().forEach((k, v) -> vues.put(k, new Meubles.Vue(definition(), v.contexte(), v.matrice(), v.plus())));
+        JsonObject o = new JsonObject();
+        o.addProperty("format", 1);
+        o.addProperty("quand", quand);
+        o.add("fiche", new Gson().toJsonTree(new Meubles.Fiche(f.id(), f.nom(), f.dossier(), definition(), f.materiau(), f.surfaces(), f.barrieres(),
+                f.libre(), vues, f.cases())));
+        Map<String, byte[]> l = pack();
+        JsonObject simple = new JsonObject();
+        simple.add("model", montrer(id));
+        l.putIfAbsent("items/" + id + ".json", texte(simple));
+        ByteArrayOutputStream s = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(s)) {
+            z.putNextEntry(new ZipEntry("arrivee.json"));
+            z.write(texte(o));
+            for (Map.Entry<String, byte[]> e : l.entrySet()) {
+                z.putNextEntry(new ZipEntry("assets/directworld/" + e.getKey()));
+                z.write(e.getValue());
+            }
+        }
+        return s.toByteArray();
     }
 
     private static JsonObject montrer(String nom) {

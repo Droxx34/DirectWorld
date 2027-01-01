@@ -24,6 +24,8 @@ TRAVAIL = {'fil': None}       # une seule opération avec le serveur à la fois
 SALE = {'oui': True, 'relire': True}
 REFUS = {'identite': False, 'plugins': False}        # ce que « Relier » a refusé : il propose alors de l'accepter
 CLASSEUR = {'r': None}        # tri.Rangement du dossier du PC
+ATTENDUS = {}                 # meubles envoyés, pas encore au catalogue du serveur : {id: {nom, avant, debut, tour}}
+ARRIVEE = {'fil': None, 'id': ''}                    # celui que l'on cherche en ce moment
 DEMANDE = {'ids': [], 'texte': '', 'vu': 0.}        # ce que Claude est en train de ranger
 
 
@@ -368,6 +370,10 @@ def battement():
             jeu, pack = trouver_jeu(z.minecraft), trouver_pack(z.pack)
             if jeu:
                 scene.ressources(jeu, pack)
+        if not deplacement_en_cours() and not Placer.actif and bpy.context.view_layer:
+            if z and scene.Etat.relue:
+                accueillir(z)
+            suivre_arrivees(z)
         if SALE['oui'] and not Placer.actif and not deplacement_en_cours():
             l = scene.meubles() if z else []
             la = {o.name: tuple(o.location) + tuple(o.rotation_euler) for o in l}
@@ -395,6 +401,53 @@ def battement():
     except ReferenceError:
         pass
     return .1
+
+
+def accueillir(z):
+    """Les meubles arrivés au serveur entrent dans le catalogue de la zone ouverte."""
+    l = scene.arrivages(z, ici('catalogue'))
+    for m in l:
+        if m['id'] in IMAGES:
+            del IMAGES[m['id']]
+    if l:
+        SALE['oui'] = True
+        redessiner()
+    return l
+
+
+def suivre_arrivees(z):
+    """Après un envoi : regarde, de moins en moins souvent, si la personne a cliqué « Le recevoir ». Sans rien bloquer."""
+    t, id_ = time.monotonic(), ARRIVEE['id']
+    if ARRIVEE['fil']:
+        if ARRIVEE['fil'].is_alive():
+            return
+        ARRIVEE.update(fil=None, id='')
+        a, v = scene.arrivee(ici('catalogue', id_ + '.zip')), ATTENDUS.get(id_)
+        if a and v and a[0] != v['avant']:
+            del ATTENDUS[id_]
+            if z:
+                accueillir(z)
+            c = tri.affiche(classeur().categorie(a[1]))
+            dire(tr("« {} » est au catalogue, dans « {} »", a[1]['nom'], c) if z else tr("« {} » est au catalogue du serveur : ouvre une zone pour le placer", a[1]['nom']))
+            if direct.C['dit'] == ('envoye', id_):
+                direct.repondre(ici('direct'), 'au_catalogue', nom=a[1]['nom'], id=id_, categorie=c, zone=bool(z))
+        return
+    for k, v in list(ATTENDUS.items()):
+        if t - v['debut'] > 1800:
+            del ATTENDUS[k]                                    # « Actualiser » ou « Ouvrir » le prendra
+        elif t >= v['tour'] and not TRAVAIL['fil']:
+            v['tour'] = t + min(60, max(4, (t - v['debut']) / 4))
+            s, d = serveur(), ici('catalogue')
+
+            def fil():
+                try:
+                    s.arrivage(k, d)
+                except Exception:                              # pas encore là, ou serveur injoignable un instant
+                    pass
+
+            ARRIVEE.update(fil=threading.Thread(target=fil, daemon=True), id=k)
+            ARRIVEE['fil'].start()
+            return
 
 
 def suivre_direct(z):
@@ -517,13 +570,22 @@ class Actualiser(bpy.types.Operator):
             e = bpy.context.scene.directworld
             if len(l) == 1 and not e.nom:
                 e.nom = l[0]
+            z = scene.zone(bpy.context.scene)
+            neufs = accueillir(z) if z else ()
+            if neufs:
+                dire(tr("Au catalogue : {}", ', '.join(m['nom'] for m in neufs)))
+                return
             dire((tr("1 zone trouvée : ") + l[0] if len(l) == 1 else tr("{} zones : choisis-en une dans la case", len(l)))
                  if l else tr("Aucune zone : en jeu, /directworld exporter <nom>"))
+
+        la = ici('catalogue')
 
         def travail():
             try:
                 e = s.empreinte()
-                return e, sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz'))
+                l = sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz'))
+                s.arrivages(la)
+                return e, l
             except sources.AutreServeur:
                 REFUS['identite'] = True
                 raise
@@ -617,6 +679,7 @@ class Ouvrir(bpy.types.Operator):
                 s.prendre(f'DirectWorld/plans/{nom}.json', plan)
             else:
                 plan = None
+            s.arrivages(ici_('catalogue'))
             pack, souci = regles.lire_entete(zone).get('pack'), ''
             if pack and not a_nous:
                 try:
@@ -641,6 +704,7 @@ def montrer_zone(context, nom, chemin, plan, souci=''):
     if scene.ressources(jeu, trouver_pack(d.get('pack'))):
         IMAGES.clear()
     z = scene.ouvrir_zone(chemin)
+    accueillir(z)
     e.nom = e.ouverte = nom
     e.fichier = chemin
     texte = tr("Zone ouverte")
@@ -1065,9 +1129,11 @@ def envoyer_neuf(context, l, fait=lambda m: None, rate=lambda non: None):
         raise ValueError(s.souci())
     m, _ = nouveau.construire(context, l, e, e.taille(), z.minecraft if z else None)
     f = nouveau.ecrire(m, ici())
+    avant = (scene.arrivee(ici('catalogue', m['id'] + '.zip')) or (0,))[0]
     classeur().corriger(m['id'], nouveau.CATEGORIES[int(e.categorie[1:])])
 
     def fini(_):
+        ATTENDUS[m['id']] = dict(avant=avant, debut=time.monotonic(), tour=time.monotonic() + 4)
         dire(tr("« {} » est parti. En jeu, clique « Le recevoir » dans le tchat", m['nom']))
         fait(m)
 

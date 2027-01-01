@@ -29,7 +29,7 @@ CHOIX = {'pose': ('sol', 'mur', 'plafond'), 'clic': ('rien', 'asseoir', 'coffre'
 GARDES = ('nom', 'categorie', 'pose', 'solide', 'avant', 'clic', 'rangees', 'commande')
 COULEUR = re.compile(r'#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?')
 
-VU, C = {}, {'c': None, 'demande': '', 'pause': False, 'vite': False, 'tour': 0., 'etat': 0.}         # fichiers déjà lus ; le chantier en cours ou le dernier fini
+VU, C = {}, {'c': None, 'demande': '', 'pause': False, 'vite': False, 'tour': 0., 'etat': 0., 'dit': ()}         # fichiers déjà lus ; le chantier en cours ou le dernier fini
 
 
 # ───────────────────────────── lire : rien de ce qui passe ici ne peut figer ou abîmer la scène
@@ -245,6 +245,7 @@ def ecrire(dossier, nom, d):
 
 
 def repondre(dossier, etat, **plus):
+    C['dit'] = etat, plus.get('id')
     ecrire(dossier, 'retour.json', dict(etat=etat, heure=time.strftime('%H:%M:%S'), **plus))
 
 

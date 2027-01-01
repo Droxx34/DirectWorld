@@ -1,7 +1,9 @@
 """La zone et les meubles dans la scène de Blender. L'objet d'un meuble est au centre de sa case, tourné comme en jeu."""
+import io
 import json
 import math
 import os
+import zipfile
 
 import bpy
 import numpy as np
@@ -28,6 +30,8 @@ class Etat:
     dessin = None
     sources = None
     vignettes = {}
+    arrives = {}                                               # fichiers de « catalogue » déjà vus
+    relue = False                                              # zone ou modèles relus : les meubles arrivés sont à remettre
 
 
 def ressources(jeu, pack):
@@ -38,6 +42,7 @@ def ressources(jeu, pack):
     if Etat.dessin is not None:
         Etat.dessin.oublier()
     Etat.dessin, Etat.sources, Etat.vignettes = Dessin(Ressources([f[0] for f in l])), l, {}
+    Etat.arrives, Etat.relue = {}, True
     return True
 
 
@@ -157,7 +162,7 @@ def ouvrir_zone(chemin):
         o.matrix_world = JEU @ monde @ RETOUR
         o['dw_couche'] = m['case'][1]
         fixes.objects.link(o)
-    Etat.zone, Etat.chemin = z, chemin
+    Etat.zone, Etat.chemin, Etat.arrives, Etat.relue = z, chemin, {}, True
     return z
 
 
@@ -168,10 +173,64 @@ def zone(scene):
         return None
     if Etat.zone is None or Etat.chemin != f:
         try:
-            Etat.zone, Etat.chemin = regles.Zone(f), f
+            Etat.zone, Etat.chemin, Etat.arrives, Etat.relue = regles.Zone(f), f, {}, True
         except (OSError, ValueError, KeyError):
             return None
     return Etat.zone
+
+
+def arrivee(chemin):
+    """(Quand, fiche, octets) d'un meuble arrivé au catalogue du serveur (Nouveau.arrivee) ; None s'il est absent ou illisible."""
+    try:
+        with open(chemin, 'rb') as f:
+            b = f.read()
+        with zipfile.ZipFile(io.BytesIO(b)) as p:
+            d = json.loads(p.read('arrivee.json'))
+        m = d['fiche']
+        return (d['quand'], m, b) if d['format'] == 1 and m['id'] + '.zip' == os.path.basename(chemin) and m['surfaces'] and m['nom'] else None
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
+        return None
+
+
+def arrivages(z, dossier):
+    """Met dans le catalogue de la zone ouverte les meubles ajoutés au serveur depuis son export ; rend leurs fiches."""
+    Etat.relue, out = False, []
+    for n in sorted(os.listdir(dossier)) if os.path.isdir(dossier) else ():
+        if not n.endswith('.zip'):
+            continue
+        s = os.stat(os.path.join(dossier, n))
+        if Etat.arrives.get(n) == (s.st_mtime_ns, s.st_size):
+            continue
+        a = arrivee(os.path.join(dossier, n))
+        Etat.arrives[n] = s.st_mtime_ns, s.st_size
+        if a and a[0] > z.quand:
+            z.catalogue[a[1]['id']] = a[1]
+            if Etat.dessin:
+                Etat.dessin.res.ajouter(a[2])
+                refaire(a[1]['id'], z)
+            out.append(a[1])
+    return out
+
+
+def refaire(id_, z):
+    """L'aspect d'un meuble a changé : ceux déjà placés le prennent, sans bouger."""
+    Etat.vignettes.pop(id_, None)
+    vieux = []
+    for l, noms in ((bpy.data.meshes, [f'dw:meuble:{id_}/{k}' for k in ('sol', 'mur', 'mur_bas', 'plafond')]),
+                    (bpy.data.materials, [f'dw:matiere:directworld:item/{id_}']), (bpy.data.images, [f'dw:directworld:item/{id_}'])):
+        for n in noms:
+            d = l.get(cle(n))
+            if d:
+                d.name = 'ancien ' + d.name
+                vieux.append((l, d))
+    Etat.dessin.pixels.pop(f'directworld:item/{id_}', None)
+    Etat.dessin.pixels.pop(f'directworld:item/icone/{id_}', None)
+    for o in meubles():
+        if o.directworld.id == id_:
+            ranger(o, z)
+    for l, d in vieux:
+        if d.users == 0:
+            l.remove(d)
 
 
 def couper(scene):

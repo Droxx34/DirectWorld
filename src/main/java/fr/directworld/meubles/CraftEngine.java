@@ -4,15 +4,20 @@ import fr.directworld.Texte;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
@@ -28,6 +33,7 @@ import net.momirealms.craftengine.core.entity.furniture.FurnitureVariant;
 import net.momirealms.craftengine.core.entity.furniture.hitbox.FurnitureHitBoxConfig;
 import net.momirealms.craftengine.core.entity.player.InteractionHand;
 import net.momirealms.craftengine.core.plugin.ReloadOptions;
+import net.momirealms.craftengine.core.plugin.gui.category.Category;
 import net.momirealms.craftengine.core.plugin.locale.ClientLangData;
 import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.world.WorldPosition;
@@ -38,6 +44,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -147,6 +154,12 @@ public final class CraftEngine implements Meubles {
     public Fiche fiche(String id) {
         FurnitureDefinition d = CraftEngineFurniture.byId(cle(id));
         return d == null ? null : lire(d, false, true);
+    }
+
+    @Override
+    public Fiche fiche(String id, boolean francais) {
+        FurnitureDefinition d = CraftEngineFurniture.byId(cle(id));
+        return d == null ? null : lire(d, true, francais);
     }
 
     @Override
@@ -373,7 +386,9 @@ public final class CraftEngine implements Meubles {
     @Override
     public void ajouter(Nouveau n) throws IOException {
         attendre();
-        Map<Path, byte[]> avant = Meubles.garder(fichiers(n.id()));
+        List<Path> touches = new ArrayList<>(fichiers(n.id()));
+        touches.add(menu());
+        Map<Path, byte[]> avant = Meubles.garder(touches);
         try {
             Path carte = dossier().resolve("resources/" + ESPACE + "/pack.yml");
             if (!Files.exists(carte)) {
@@ -382,7 +397,13 @@ public final class CraftEngine implements Meubles {
             }
             Meubles.ecrire(n, assets());
             Files.createDirectories(reglages(n.id()).getParent());
-            Files.writeString(reglages(n.id()), yaml(n));
+            List<String> c = n.categorie();
+            String range = c == null ? ESPACE + ":autres" : deja(c);
+            if (range == null) {
+                range = ESPACE + ":" + simple(c.get(0));
+            }
+            Files.writeString(reglages(n.id()), yaml(n, range));
+            ecrireMenu(range, c == null ? "DirectWorld" : c.get(Texte.francais(null) ? 0 : 1));
             relire();
             if (CraftEngineFurniture.byId(cle(n.id())) == null || objet(n.id()) == null) {
                 throw new Texte.Refus("CraftEngine ne l'a pas accepté (détail dans la console)");
@@ -401,8 +422,77 @@ public final class CraftEngine implements Meubles {
         for (Path p : fichiers(id)) {
             Files.deleteIfExists(p);
         }
+        ecrireMenu("", "");
         relire();
         refairePack();
+    }
+
+    // ───────────────────────────── sa place dans le menu « /ce »
+
+    /** Aucun meuble ne peut s'appeler ainsi : un identifiant n'a pas de point. */
+    private static Path menu() {
+        return dossier().resolve("resources/" + ESPACE + "/configuration/menu.categories.yml");
+    }
+
+    /** « Salle de bain » → « salledebain » : sans accents, couleurs, espaces ni pluriel. */
+    private static String simple(String nom) {
+        String s = Normalizer.normalize(nom.replaceAll("<[^>]*>", ""), Normalizer.Form.NFD).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "").replaceAll("s$", "");
+        return s.isEmpty() ? "autres" : s;
+    }
+
+    /** La catégorie du serveur qui porte déjà ce nom, en français ou en anglais, parmi celles que l'on peut ouvrir dans le menu ; ou null. */
+    private static String deja(List<String> noms) {
+        Set<String> voulus = new TreeSet<>(noms.stream().map(CraftEngine::simple).toList()), vues = new TreeSet<>();
+        Deque<Category> reste = new ArrayDeque<>(moteur().itemBrowserManager().categories());
+        while (!reste.isEmpty()) {
+            Category c = reste.poll();
+            if (!vues.add(c.id().toString())) {
+                continue;
+            }
+            if (!c.id().namespace().equals(ESPACE) && (voulus.contains(simple(c.displayName())) || voulus.contains(simple(c.id().value().replaceAll(".*[/.]", ""))))) {
+                return c.id().toString();
+            }
+            c.members().stream().filter(m -> m.startsWith("#")).forEach(m -> moteur().itemBrowserManager().byId(Key.of(m.substring(1))).ifPresent(reste::add));
+        }
+        return null;
+    }
+
+    /** Nos catégories encore utilisées, chacune avec un de ses meubles pour image ; une nouvelle s'appelle « nom ». */
+    private static void ecrireMenu(String nouvelle, String nom) throws IOException {
+        Map<String, String> images = new TreeMap<>();
+        try (Stream<Path> l = Files.list(menu().getParent())) {
+            for (Path p : l.filter(p -> p.toString().endsWith(".yml") && !p.equals(menu())).sorted().toList()) {
+                ConfigurationSection objets = lireYaml(p).getConfigurationSection("items");
+                for (String id : objets == null ? Set.<String>of() : objets.getKeys(false)) {
+                    String c = objets.getString(id + "\ncategory", "");
+                    if (c.startsWith(ESPACE + ":")) {
+                        images.putIfAbsent(c, id);
+                    }
+                }
+            }
+        }
+        if (images.isEmpty()) {
+            Files.deleteIfExists(menu());
+            return;
+        }
+        YamlConfiguration avant = lireYaml(menu()), f = new YamlConfiguration();
+        f.options().pathSeparator('\n');
+        images.forEach((c, id) -> {
+            String n = avant.getString("categories\n" + c + "\nname", "<!i><white>" + (c.equals(nouvelle) ? nom : c.substring(ESPACE.length() + 1)));
+            f.createSection("categories\n" + c, Map.of("name", n, "icon", id, "priority", 100));
+        });
+        Files.writeString(menu(), f.saveToString());
+    }
+
+    private static YamlConfiguration lireYaml(Path p) {
+        YamlConfiguration y = new YamlConfiguration();
+        y.options().pathSeparator('\n');   // un nom d'objet peut contenir un point
+        try {
+            y.load(p.toFile());
+        } catch (IOException | InvalidConfigurationException ex) {
+            return y;   // absent ou abîmé : on fait sans
+        }
+        return y;
     }
 
     /** CraftEngine ne relit rien pendant qu'il refait son pack : quelques secondes au plus. */
@@ -443,7 +533,7 @@ public final class CraftEngine implements Meubles {
     }
 
     /** L'affichage HEAD met l'objet au centre de la case, sans le coucher ni le décaler ; l'échelle vient du modèle. */
-    private static String yaml(Nouveau n) {
+    private static String yaml(Nouveau n, String categorie) {
         String id = ESPACE + ":" + n.id(), nom = MiniMessage.miniMessage().escapeTags(n.nom());
         BlockFace face = switch (n.pose()) {
             case "mur" -> BlockFace.SOUTH;
@@ -475,6 +565,7 @@ public final class CraftEngine implements Meubles {
             }
         }
         y.put("material", "paper");
+        y.put("category", categorie);
         y.put("data", Map.of("item_name", "<!i>" + nom));
         y.put(n.estLisse() ? "item_model" : "model", n.estLisse() ? n.definition() : ESPACE + ":item/" + n.id());
         y.put("behavior", Map.of("type", "furniture_item", "furniture", meuble, "rules",

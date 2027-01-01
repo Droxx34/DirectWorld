@@ -170,6 +170,9 @@ def regler(obs, nom, categorie, reglages):
     bpy.context.view_layer.objects.active = obs[0]
     bpy.context.view_layer.update()
     e = obs[0].directworld_neuf
+    if not categorie and not e.nom:                         # pas dite : devinée, comme celle des meubles du serveur
+        categorie = tri.par_nom({'id': '', 'nom': nom})
+        categorie = None if categorie == tri.A_TRIER else categorie
     e.nom = nom
     if categorie:
         e.categorie = f'C{nouveau.CATEGORIES.index(tri.cle(categorie))}'

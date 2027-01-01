@@ -67,6 +67,7 @@ class Zone:
     def __init__(self, chemin):
         d = lire_entete(chemin)
         self.nom, self.monde, self.minecraft, self.source, self.pack = d['nom'], d['monde'], d['minecraft'], d['source'], d.get('pack')
+        self.quand = d.get('quand', 0)                          # l'heure de l'export, sur le serveur
         b = d['boite']
         self.coin = tuple(b[:3])
         self.taille = tuple(b[i + 3] - b[i] + 1 for i in range(3))

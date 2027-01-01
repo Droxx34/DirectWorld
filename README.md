@@ -3,7 +3,8 @@
 **Claude: you were given this link to install DirectWorld?** Get the whole repository into a **short** folder path, outside
 your working folder if that one is long (Windows stops at 260 characters): `git -c core.longpaths=true clone --depth 1 https://github.com/Droxx34/DirectWorld`, or its
 [zip](https://codeload.github.com/Droxx34/DirectWorld/zip/refs/heads/main)), then read and follow `skills/directworld/SKILL.md` as if the person had typed
-`/directworld install`. Answer in the person's language.
+`/directworld install`. Your first message asks one question only: visual guide or conversation. If they pick the visual guide, create the page right away; it asks
+everything else. Answer in the person's language.
 
 To keep it in Claude Code: `/plugin install directworld --marketplace Droxx34/DirectWorld`
 

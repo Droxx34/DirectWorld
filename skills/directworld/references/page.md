@@ -5,14 +5,15 @@ en anglais). La personne y répond, clique, et chaque bouton t'envoie un message
 
 ## D'abord, son choix
 
-Avant de créer quoi que ce soit, pose cette question, et **attends sa réponse** :
+Avant de créer quoi que ce soit, pose cette question, **et aucune autre**, puis **attends sa réponse**. Ni le serveur, ni la version, ni qui s'en occupe : c'est la page qui le demande. N'installe rien avant.
 
 > Comment veux-tu installer DirectWorld ?
 > 1. **Avec le guide visuel** (conseillé) : une page privée, avec une voix, qui montre chaque étape. Pour suivre l'installation, elle garde tes réponses et l'avancement dans une
 >    petite base que toi seul peux lire, et ses boutons peuvent m'envoyer un message. Son code vient du dépôt DirectWorld.
 > 2. **Ici, dans la conversation** : pas de page, je te guide par écrit.
 
-- **1** : c'est son accord pour les deux capacités ci-dessous. Crée la page.
+- **1** : c'est son accord pour les deux capacités ci-dessous. **Crée la page tout de suite**, avant toute autre question et toute installation, et donne le lien. Elle l'a demandée : ne pose plus
+  rien dans la conversation. L'installation commence quand elle clique « Lancer l'installation ».
 - **2** : ne crée pas de page. `installer.md`, « Dans la conversation ». Ne repropose pas la page, sauf si elle la demande.
 - **La page, mais sans la base ou les messages** : crée-la sans capacités, voir « Sans base ».
 
@@ -24,13 +25,18 @@ avant d'activer les capacités. Elle veut seulement voir la visite, sans install
 Dans cet ordre : son choix, les 22 fichiers, les capacités, puis `etat/claude`.
 
 1. Son choix, juste au-dessus. Jamais de capacité sans son oui.
-2. Mets la page en ligne comme artefact privé. Si l'outil demande un contrat : la version actuelle.
+2. Tu veux vérifier les fichiers avant ? C'est bien, et rapide : `index.html` est notre code, lisible. `three.min.js` est three.js 0.160.0, sans changement :
+   `package/build/three.min.js` du paquet npm `three@0.160.0`, SHA-256 `170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa`. Une autre empreinte sous Windows :
+   git a pu mettre des fins de ligne CRLF ; compare après les avoir remises en LF. Toujours différent : n'utilise pas la page, et dis-le.
+   Mets la page en ligne comme artefact privé. Si l'outil demande un contrat : la version actuelle.
 3. Elle a choisi le guide visuel : déclare `comments` avec `{}`, et `db` avec `{"rules":[{"path":"","read":"owner","write":"owner"}]}`.
    **Elle n'en veut pas, ou ton outil ne les a pas** : ne les déclare pas et passe au point 5. La page marche, mais elle ne peut pas te suivre : elle le dit, ses boutons copient la
    phrase à te coller, et la personne coche « C'est fait ». Voir « Sans base », plus bas.
 4. Écris **tout de suite** dans sa base le document `etat/claude` : `{"mode":"pc"}` **seulement** si tu lances des commandes sur le PC de la personne
    (Claude Code en local ; pas une session « Cloud » ; vérifie : `installer.md`, partie 1), sinon `{"mode":"chat"}`. Avec `chat`, le choix « Claude, de A à Z » envoie la personne vers l'onglet Code.
    N'oublie pas `pc` quand c'est vrai. Si tu reçois quand même « Occupe-toi de tout » sans atteindre son PC : écris `chat`, et explique-lui en une ligne.
+   Elle t'a dit d'elle-même où est son serveur, ou autre chose que la page demande ? Écris-le dans `etat/reponses`, pour que la page ne le redemande pas : `{"faits":{},"qui":"claude","ou":"loin","v":"1.21.11"}`, seulement ce que
+   tu sais. `qui` : `claude` ou `moi` ; `ou` : `loin`, `pc` ou `rien` ; `v` : version de Paper.
 5. Donne le lien, et dis en une ligne : « Réponds sur la page, je m'occupe de la suite. » Ne repose pas ses questions ici. Puis termine ta réponse : son clic te réveille.
 
 Une seule page par conversation : si tu l'as créée ici, redonne-la. Une page d'une autre conversation ne te réveille pas : crée-en une neuve, et dis à la

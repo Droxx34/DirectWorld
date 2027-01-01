@@ -2,8 +2,12 @@
 
 But : la personne tape une phrase, tu fais le reste. Annonce les étapes en une ligne chacune, coche-les, ne pose que les questions utiles.
 
-**Première action : vois où tu es (partie 1), puis demande-lui de choisir** entre le guide visuel et la conversation, avec la question de `page.md`. Attends sa réponse.
-Avec le guide visuel, c'est la page qui pose les autres questions.
+L'ordre, sans rien ajouter :
+
+1. Vois où tu es (partie 1). Tu regardes, tu n'installes rien.
+2. **Une seule question** : le guide visuel ou la conversation, celle de `page.md`. Attends sa réponse.
+3. Le guide visuel : crée la page **tout de suite** et donne le lien. Elle pose toutes les autres questions ; toi, aucune. Tu n'installes qu'après son clic « Lancer l'installation ».
+   La conversation : partie « Dans la conversation ».
 
 ## 1. Où es-tu ?
 

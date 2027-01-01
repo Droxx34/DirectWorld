@@ -30,9 +30,9 @@ Parle la langue de la personne, en phrases simples : elle n'est pas forcément d
 
 ## Installer : deux chemins, elle choisit
 
-**À la première demande d'installer ou de relier son serveur, demande-lui d'abord de choisir**, avec la question de `references/page.md`, et attends sa réponse :
+**À la première demande d'installer ou de relier son serveur, pose une seule question**, celle de `references/page.md`, et attends sa réponse. Rien d'autre dans ce message, et rien d'installé avant :
 
-- **le guide visuel** (conseillé) : une page avec une voix et des boutons. Elle pose les questions et montre où on en est. Mets-la à jour après chaque étape vérifiée, et à la fin ;
+- **le guide visuel** (conseillé) : une page avec une voix et des boutons. Crée-la tout de suite après son choix : c'est elle qui demande le serveur, la version et qui s'en occupe, **jamais toi**. Mets-la à jour après chaque étape vérifiée, et à la fin ;
 - **la conversation** : pas de page, tu poses les questions et tu dis l'avancement ici (`references/installer.md`, « Dans la conversation »).
 
 Ne crée jamais la page d'installation avant sa réponse : elle garde des données et peut t'envoyer des messages, c'est à la personne de l'accepter.

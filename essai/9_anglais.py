@@ -13,7 +13,7 @@ from directworld import atelier, panneau, scene
 P = bpy.context.preferences.addons['directworld'].preferences
 P.distant, P.jeu, P.local = os.environ.get('DISTANT') or S + 'plugins', os.environ['JEU'], tempfile.mkdtemp()
 e = bpy.context.scene.directworld
-panneau.en_fond = lambda titre, travail, suite: suite(travail())
+panneau.en_fond = lambda titre, travail, suite, rate=None: suite(travail())
 dits = []
 
 

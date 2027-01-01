@@ -34,6 +34,7 @@ Dans les préférences du module, indiquer le dossier `plugins` du serveur : un 
 | `/directworld annuler [nom]` | retire tout et remet les blocs d'avant |
 | `/directworld ajouter <id>` | met au catalogue du serveur un meuble créé dans Blender (`nouveaux/`) |
 | `/directworld retirer <id>` | l'enlève, s'il n'est plus posé |
+| `/directworld recevoir <id>` | ajouter puis donner ; c'est ce que fait « Le recevoir », proposé dans le tchat quand un meuble arrive de Blender |
 | `/directworld donner <id> [joueur] [nombre]` | met un meuble dans l'inventaire (droit `directworld.donner`) |
 | `/directworld verifier` | cherche ce qui ne va pas, et dit quoi faire |
 | `/directworld liste` | zones, plans, poses |
@@ -54,7 +55,8 @@ Dans les préférences du module, indiquer le dossier `plugins` du serveur : un 
 
 - Des boîtes et des plaques, droites ou penchées, avec leurs images. 1 mètre = 1 bloc, 6 blocs au plus.
 - Des formes lisses, en couleurs unies, si le serveur et les joueurs sont en Minecraft 26.1 ou plus : 4 000 faces au plus.
-- Claude le construit d'un appel : `atelier.fabriquer` (exemple en tête de `atelier.py`). Puis carte « Nouveau meuble » : envoyer.
+- **En direct** (carte du même nom, éteinte au départ) : Claude écrit `<dossier de travail>/direct/<meuble>.json`, Blender le construit élément par élément, sous tes yeux (`direct.py`).
+- Sinon, Claude le construit d'un appel : `atelier.fabriquer` (exemple en tête de `atelier.py`). Puis carte « Nouveau meuble » : envoyer.
 - Au clic : rien, s'asseoir, ouvrir un coffre, lancer une commande (avec les droits du joueur qui clique).
 - Dans Oraxen : `items/directworld/<id>.yml`, et `pack/assets/directworld/`. Dans CraftEngine : `resources/directworld/`.
   Rien d'autre n'est touché. Le plugin refait alors son pack et l'envoie selon ses propres réglages.

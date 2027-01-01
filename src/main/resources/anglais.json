@@ -156,5 +156,15 @@
  "À écrire : /directworld donner <id> <joueur> [nombre]": "Usage: /directworld give <id> <player> [amount]",
  "À écrire : /directworld exporter <nom> <monde> <x y z> <x y z>": "Usage: /directworld export <name> <world> <x y z> <x y z>",
  "Ça n'a pas marché (détail dans la console).": "That did not work (details in the console).",
- "Ça peut marcher, mais lis les lignes en jaune.": "It may work, but read the yellow lines."
+ "Ça peut marcher, mais lis les lignes en jaune.": "It may work, but read the yellow lines.",
+ "/directworld recevoir borne <gray>: l'ajoute au serveur et te le donne, en une fois": "/directworld get arcade <gray>: adds it to the server and gives it to you, in one go",
+ "« {} » arrive de Blender.": "\"{}\" has arrived from Blender.",
+ "L'ajoute et te le donne. Tous les joueurs rechargent le pack.": "Adds it and gives it to you. All players reload the pack.",
+ "Le recevoir": "Get it",
+ "Plus tard": "Later",
+ "Au clic, il lance : /{}": "When clicked, it runs: /{}",
+ "Il t'attend. Quand tu veux : /directworld recevoir {}": "It is waiting for you. Whenever you want: /directworld get {}",
+ "Il est ajouté, mais pas encore prêt. Dans un instant : /directworld donner {}": "It is added, but not ready yet. In a moment: /directworld give {}",
+ "« {} » est dans ta main. <gray>Pose-le d'un clic droit.": "\"{}\" is in your hand. <gray>Place it with a right click.",
+ "« {} » {}. <gray>Le pack se refait.": "\"{}\" {}. <gray>The pack is being rebuilt."
 }

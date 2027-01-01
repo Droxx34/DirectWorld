@@ -32,6 +32,8 @@ Open a new conversation and type:
 
 or write "install DirectWorld". It makes a page, with a voice. Answer on it and click: it guides you, and Claude asks before touching the server.
 
+Then, to watch furniture being built before your eyes: open Blender, N key, DirectWorld tab, turn on "Live", and ask Claude Code on your computer.
+
 The plugin and the Blender panel follow your language: French if your game or computer is in French, English otherwise. To choose the panel's language yourself: Blender, Preferences, Add-ons, DirectWorld, "Langue / Language", then restart Blender.
 
 ## If you get stuck

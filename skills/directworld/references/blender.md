@@ -1,5 +1,7 @@
 # Relier Claude à Blender
 
+**Pour créer un meuble, pas besoin de ce lien** : `direct.md`. Il sert à placer les meubles dans une zone à sa place.
+
 But : que tu puisses construire et placer dans le Blender de la personne. Sans ce lien, DirectWorld marche quand même : elle place à la souris, et tu
 lui donnes des scripts à coller (Blender, onglet « Scripting », « New », coller, bouton ▶).
 
@@ -20,6 +22,7 @@ https://academy.claude.com/tutorials/using-the-blender-connector-in-claude
 
 **Claude Code** ne voit pas les connecteurs de l'application. Il faut lui donner le programme `blender-mcp` que l'application a installé, avec
 `claude mcp add blender -- "<chemin de blender-mcp>"`. Cherche ce programme dans le dossier « Claude Extensions » de l'application, ne devine pas son chemin.
+`claude` introuvable dans un terminal ? L'application ne l'installe pas toujours : n'installe rien pour ça, la personne place à la souris.
 Puis relancer Claude Code ; `claude mcp list` doit dire « Connected ».
 
 ## À dire à la personne

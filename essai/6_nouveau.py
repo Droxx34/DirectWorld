@@ -13,7 +13,7 @@ from directworld import atelier, nouveau, panneau, scene
 P = bpy.context.preferences.addons['directworld'].preferences
 P.distant, P.jeu, P.local = os.environ.get('DISTANT') or S + 'plugins', os.environ['JEU'], tempfile.mkdtemp()
 e = bpy.context.scene.directworld
-panneau.en_fond = lambda titre, travail, suite: suite(travail())
+panneau.en_fond = lambda titre, travail, suite, rate=None: suite(travail())
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 
 M_ = {'violet': dict(couleur='#5c339e', grain=.05), 'noir': dict(couleur='#17171f', grain=.05), 'jaune': dict(couleur='#fac233', grain=.05),

@@ -32,6 +32,8 @@ Ouvre une nouvelle conversation et tape :
 
 ou écris « installe DirectWorld ». Il crée une page, avec la voix. Réponds dessus et clique : elle te guide, et Claude te demande avant de toucher au serveur.
 
+Ensuite, pour voir un meuble se construire sous tes yeux : ouvre Blender, touche N, onglet DirectWorld, allume « En direct », et demande-le à Claude Code sur ton PC.
+
 Le plugin et le panneau de Blender suivent ta langue, français ou anglais. Pour choisir toi-même celle du panneau : Blender, préférences, Add-ons, DirectWorld, « Langue / Language », puis redémarre Blender.
 
 ## Si tu es bloqué

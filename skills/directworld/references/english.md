@@ -12,6 +12,7 @@ Ces guides sont en français pour toi. À elle, dis tout dans sa langue, avec **
 | `exporter` | `/directworld export <name>` |
 | `poser`, `annuler` | `/directworld place <name>`, `/directworld undo [name]` |
 | `ajouter`, `retirer` | `/directworld add <id>`, `/directworld remove <id>` |
+| `recevoir` | `/directworld get <id>` |
 | `donner` | `/directworld give <id> [player] [amount]` |
 | `liste`, `verifier` | `/directworld list`, `/directworld check` |
 
@@ -27,6 +28,9 @@ Sur la page, en anglais : « Claude, start to finish » ou « Me, guided », « 
 | Rangement, Trier avec Claude, Trier à la main | Sorting, Sort with Claude, Sort by hand |
 | Envoyer en jeu, Envoyer la zone | Send to the game, Send area |
 | Nouveau meuble, Envoyer ce meuble | New furniture, Send this furniture |
+| En direct avec Claude, En direct : allumé | Live with Claude, Live: on |
+| Pause, Tout montrer, Envoyer en jeu | Pause, Show everything, Send to the game |
+| Dans le tchat du jeu : Le recevoir, Plus tard | Get it, Later |
 | Se pose : au sol, au mur, au plafond | Goes on: floor, wall, ceiling |
 | Au clic : rien, s'asseoir, ouvrir un coffre, lancer une commande | On click: nothing, sit down, open a chest, run a command |
 | Dossier « plugins » du serveur, Relier un serveur à distance | Server "plugins" folder, Connect a remote server |

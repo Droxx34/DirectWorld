@@ -20,6 +20,7 @@ retire (`-g` : les laisse), `6_nouveau.py` marche avec les deux, `joueur/craften
 Avant de livrer : refaire `6_nouveau.py` et `8_lisse.py` sur un serveur tout neuf (sans dossier `resources/directworld`), pas seulement sur un serveur déjà utilisé.
 Langues : lancer le serveur des essais avec `-Duser.language=fr` et `LC_ALL=fr_FR.UTF-8` (ils lisent la console en français). `textes.py` : chaque texte du
 module a son anglais. `joueur/langues.js` : un joueur français, un anglais, un allemand. `9_anglais.py` : tout en anglais, serveur en `-Duser.language=en`.
+`10_direct.py` : la création en direct et tout ce qu'elle refuse ; `joueur/recevoir.js` ensuite : le message « Le recevoir », sur un serveur à deux places.
 `joueur/verifier.js` : `/directworld verifier`, quand le joueur a reçu, refusé ou raté le pack.
 
 ## Simulations (dossier `simulation`)

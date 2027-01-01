@@ -1,0 +1,46 @@
+# Le meuble se construit sous ses yeux
+
+Carte « En direct avec Claude » du panneau Blender (« Live with Claude »). Tu écris un fichier JSON sur son PC, Blender construit le meuble élément par
+élément dans la fenêtre déjà ouverte. Ni script à coller, ni connecteur. Il faut seulement que tu écrives des fichiers **sur le PC où Blender est ouvert**.
+
+## Avant de commencer
+
+Lis `~/DirectWorld/direct/etat.json` (le « Dossier de travail » des préférences du module, s'il a été changé).
+
+- `"actif": true` et une `heure` de moins de 30 secondes : il écoute. `minecraft` : la version du serveur si une zone est ouverte ; `serveur` : l'envoi est réglé.
+- Sinon, dis-le en une phrase : « Ouvre Blender, touche N, onglet DirectWorld, et allume “En direct” : tu le verras se construire. » Continue dès que c'est fait.
+  Ne l'allume pas à sa place. Elle ne veut pas, ou tu n'as pas accès à son PC : `atelier.fabriquer`, comme dans `meubles.md`.
+
+## Écrire le meuble
+
+`~/DirectWorld/direct/<nom>.json`, en UTF-8. Mêmes mesures et mêmes mots que `atelier.fabriquer` (lis `meubles.md` : méthode, recettes, proportions), en JSON :
+
+```json
+{"nom": "Tabouret", "categorie": "Salon", "reglages": {"clic": "asseoir"}, "fini": false,
+ "matieres": {"bois": {"couleur": "#9a6a3a", "grain": 0.08},
+              "coussin": {"dessin": ["rrrr", "rRRr", "rrrr"], "couleurs": {"r": "#a02020", "R": "#c03030"}}},
+ "cubes": [{"nom": "Pied", "de": [4, 4, 0], "a": [6, 6, 7], "matiere": "bois"},
+           {"nom": "Assise", "de": [3, 3, 7], "a": [13, 13, 9], "matiere": "bois", "faces": {"dessus": "coussin"}}]}
+```
+
+1. **Par parties, pour qu'elle n'attende pas** : d'abord la structure, 4 à 8 cubes, avec `"fini": false`. Puis ajoute la suite dans le même fichier, à la fin de
+   `cubes`. À la dernière partie, `"fini": true`. Range les cubes dans l'ordre où on le fabriquerait : pieds, corps, détails.
+2. **Lis `retour.json`** (attends une dizaine de secondes ; `fichier` doit être le tien, `heure` récente) : `construit` (`controle` : ce qui cloche ; `image` : le meuble vu de
+   quatre côtés, **ouvre-la**), `refuse` (`raison` : ce qu'il faut corriger), `annule` (elle a fait Ctrl + Z : demande-lui ce qui ne va pas).
+3. **Corrige toi-même** ce qui cloche, puis dis-lui en une phrase qu'il est prêt, et demande si elle veut une retouche.
+
+**Une retouche** (« plus foncé », « plus large ») : change le même fichier, garde le même `nom` et l'ordre des cubes. Seul ce qui change se refait, au même
+endroit, même si elle l'a déplacé. Ctrl + Z enlève la dernière version. Un autre meuble : un autre fichier, un autre `nom`.
+
+Seulement des données : un mot inconnu, du code, plus de 512 cubes ou un nombre impossible sont refusés, et rien ne bouge dans sa scène.
+
+## L'envoyer en jeu
+
+1. Demande : « Je l'envoie sur ton serveur ? » Si `clic` vaut `commande`, montre la commande. **Attends son oui**, pour ce meuble et cette version. Elle peut aussi cliquer
+   « Envoyer en jeu » elle-même.
+2. Après son oui seulement, écris `~/DirectWorld/direct/envoyer.json` : `{"nom": "Tabouret"}`. C'est Blender qui envoie, avec l'accès déjà réglé.
+3. `retour.json` dit `envoye`, ou `erreur` et sa `raison` (« Un envoi est déjà en cours » : réessaie).
+4. Dis-lui : « Dans le jeu, clique **Le recevoir** dans le tchat : tu l'auras en main. » Le message arrive en moins de dix secondes aux joueurs qui ont le droit
+   `directworld.admin`. Rien ne s'ajoute sans ce clic, car chaque ajout recharge le pack de tous les joueurs. Raté ? `/directworld recevoir <id>`.
+
+Il faut le plugin DirectWorld 0.9.0 ou plus sur le serveur. Plus ancien : pas de message, `/directworld ajouter <id>` puis `/directworld donner <id>`.

@@ -14,7 +14,7 @@ V = os.environ.get('VERSION', '26.2')
 P = bpy.context.preferences.addons['directworld'].preferences
 P.distant, P.jeu, P.local = os.environ.get('DISTANT') or S + 'plugins', os.environ['JEU'], tempfile.mkdtemp()
 e = bpy.context.scene.directworld
-panneau.en_fond = lambda titre, travail, suite: suite(travail())
+panneau.en_fond = lambda titre, travail, suite, rate=None: suite(travail())
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 scene.zone = lambda s, vraie=scene.zone: vraie(s) or type('Z', (), dict(minecraft='26.2'))()                 # comme si une zone du serveur était ouverte
 C = lambda de, a, m, **k: dict(de=de, a=a, matiere=m, **k)

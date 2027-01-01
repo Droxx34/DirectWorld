@@ -14,7 +14,7 @@ from directworld import panneau, regles, scene
 P = bpy.context.preferences.addons['directworld'].preferences
 P.distant, P.jeu, P.local = os.environ.get('DISTANT') or S + 'plugins', os.environ['JEU'], tempfile.mkdtemp()
 e = bpy.context.scene.directworld
-panneau.en_fond = lambda titre, travail, suite: suite(travail())
+panneau.en_fond = lambda titre, travail, suite, rate=None: suite(travail())
 mur = {(x, y, z): 'minecraft:white_concrete' for x in range(200, 210) for y in range(-60, -56) for z in range(200, 208) if x in (200, 209) or z == 200}
 mur |= {(x, -61, z): 'minecraft:oak_planks' for x in range(200, 210) for z in range(200, 208)}
 mur |= {(x, -56, z): 'minecraft:stone' for x in range(200, 210) for z in range(200, 208)}

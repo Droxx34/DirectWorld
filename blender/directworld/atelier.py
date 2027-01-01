@@ -63,7 +63,7 @@ def _matiere(nom, d):
     return m
 
 
-def _cube(nom, c, matieres, dessins):
+def cube(nom, c, matieres, dessins):
     de, a = Vector(c['de']) / 16, Vector(c['a']) / 16
     m, d = (de + a) / 2, (a - de) / 2
     if min(d) < 0:
@@ -124,32 +124,48 @@ def _lisse(nom, c, matieres, m, d):
     return o
 
 
-def fabriquer(nom, matieres, cubes, categorie=None, lieu=(0, 0, 0), **reglages):
-    """Construit le meuble, le choisit et règle sa carte. reglages : pose, solide, clic, rangees, commande (voir panneau.Nouveau)."""
-    titre = tr("Meuble : ") + nom
-    vieux = autre("Meuble : ") + nom                     # fait quand Blender était dans l'autre langue
-    if titre not in bpy.data.collections and vieux in bpy.data.collections:
-        titre = vieux
-    col = bpy.data.collections.get(titre)
-    if col is None:
-        col = bpy.data.collections.new(titre)
-        bpy.context.scene.collection.children.link(col)
-    for o in list(col.objects):
-        me = o.data
+def collection(nom):
+    """La collection du meuble, ou None ; son titre change avec la langue de Blender."""
+    return bpy.data.collections.get(tr("Meuble : ") + nom) or bpy.data.collections.get(autre("Meuble : ") + nom)
+
+
+def enlever(nom):
+    o = bpy.data.objects.get(nom)
+    me = o and o.data
+    if o:
         bpy.data.objects.remove(o)
-        if me and me.users == 0:
-            bpy.data.meshes.remove(me)
+    if me and me.users == 0:
+        bpy.data.meshes.remove(me)
+
+
+def ranger_matieres(titre):
+    """Efface les matières du meuble qui ne servent plus."""
     for l in (bpy.data.materials, bpy.data.images):
         for x in [x for x in l if x.name.startswith(titre + ' / ') and x.users == 0]:
             l.remove(x)
-    ms = {k: _matiere(f'{titre} / {k}', d) for k, d in matieres.items()}
-    dessins = {k for k, d in matieres.items() if 'dessin' in d}
-    obs = [_cube(c.get('nom') or f'{nom} {i + 1}', c, ms, dessins) for i, c in enumerate(cubes)]
+
+
+def vider(nom):
+    """La collection du meuble, vide, prête à le refaire."""
+    col = collection(nom)
+    if col is None:
+        col = bpy.data.collections.new(tr("Meuble : ") + nom)
+        bpy.context.scene.collection.children.link(col)
+    for n in [o.name for o in col.objects]:
+        enlever(n)
+    ranger_matieres(col.name)
+    return col
+
+
+def matiere(titre, nom, d):
+    return _matiere(f'{titre} / {nom}', d)
+
+
+def regler(obs, nom, categorie, reglages):
+    """Choisit le meuble et règle sa carte."""
     for o in bpy.context.selected_objects:
         o.select_set(False)
     for o in obs:
-        o.location += Vector(lieu)
-        col.objects.link(o)
         o.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]
     bpy.context.view_layer.update()
@@ -159,6 +175,18 @@ def fabriquer(nom, matieres, cubes, categorie=None, lieu=(0, 0, 0), **reglages):
         e.categorie = f'C{nouveau.CATEGORIES.index(tri.cle(categorie))}'
     for k, v in reglages.items():
         setattr(e, k, v)
+
+
+def fabriquer(nom, matieres, cubes, categorie=None, lieu=(0, 0, 0), **reglages):
+    """Construit le meuble, le choisit et règle sa carte. reglages : pose, solide, clic, rangees, commande (voir panneau.Nouveau)."""
+    col = vider(nom)
+    ms = {k: matiere(col.name, k, d) for k, d in matieres.items()}
+    dessins = {k for k, d in matieres.items() if 'dessin' in d}
+    obs = [cube(c.get('nom') or f'{nom} {i + 1}', c, ms, dessins) for i, c in enumerate(cubes)]
+    for o in obs:
+        o.location += Vector(lieu)
+        col.objects.link(o)
+    regler(obs, nom, categorie, reglages)
     return obs
 
 

@@ -13,7 +13,7 @@ from bpy_extras import view3d_utils
 from gpu_extras.batch import batch_for_shader
 from mathutils import Euler, Vector
 
-from . import jeux, langue, nouveau, regles, scene, sources, tri
+from . import atelier, direct, jeux, langue, nouveau, regles, scene, sources, tri
 from .langue import tr
 
 PAR_PAGE = 8
@@ -36,6 +36,7 @@ class Reglages(bpy.types.AddonPreferences):
                          get=lambda s: langue.CHOIX.index(langue.choix()), set=lambda s, v: langue.choisir(langue.CHOIX[v]))
     distant: StringProperty(name=tr("Dossier « plugins » du serveur"), description=tr("Un dossier de ce PC (serveur local, lecteur réseau), "
                             "ou « nom:chemin/plugins » d'un accès rclone déjà réglé"))
+    direct: BoolProperty()                                    # le choix reste d'un démarrage à l'autre ; éteint la première fois
     empreinte: StringProperty(options={'HIDDEN'})            # SHA256 de la clé du serveur, comme l'écrivent les hébergeurs
     rclone: StringProperty(name="rclone", default='rclone', description=tr("Le programme rclone, si le serveur est à distance"))
     local: StringProperty(name=tr("Dossier de travail"), default=os.path.join(os.path.expanduser('~'), 'DirectWorld'), subtype='DIR_PATH')
@@ -92,8 +93,8 @@ def redessiner():
                 a.tag_redraw()
 
 
-def en_fond(titre, travail, suite):
-    """Lance « travail » sans bloquer Blender, puis « suite(résultat) » ; une erreur s'affiche dans le panneau."""
+def en_fond(titre, travail, suite, rate=lambda non: None):
+    """Lance « travail » sans bloquer Blender, puis « suite(résultat) » ; une erreur s'affiche dans le panneau, et va à « rate »."""
     if TRAVAIL['fil']:
         return
     r = {}
@@ -117,6 +118,7 @@ def en_fond(titre, travail, suite):
             suite(r['ok'])
         except (OSError, ValueError, KeyError) as ex:
             dire(str(ex), True)
+            rate(str(ex))
         return None
 
     t.start()
@@ -320,10 +322,18 @@ def change(s, dep):
 def revenu(*_):
     """« Annuler » et « Rétablir » de Blender : tout revérifier."""
     SALE['oui'] = NEUF['sale'] = True
+    c = direct.C['c']
+    if c and not c.vivant():
+        direct.oublier()
+        if not c.fini:
+            dire(tr("« {} » : construction arrêtée par Ctrl + Z", c.nom), True)
+        if reglages().direct:
+            direct.repondre(ici('direct'), 'annule', nom=c.nom)
 
 
 @bpy.app.handlers.persistent
 def charge(*_):
+    direct.oublier()
     scene.Etat.zone = None
     TRAVAIL['fil'] = None
     SALE['oui'] = SALE['relire'] = NEUF['sale'] = True
@@ -360,6 +370,10 @@ def battement():
                 for o in l:
                     scene.ranger(o, z)
                 redessiner()
+        if reglages().direct and bpy.context.view_layer:
+            attente = suivre_direct(z)
+            if attente:
+                return attente
         if not deplacement_en_cours() and bpy.context.view_layer:
             suivre_neuf(bpy.context)
         if DEMANDE['ids'] and time.monotonic() - DEMANDE['vu'] > 1:
@@ -373,6 +387,79 @@ def battement():
     except ReferenceError:
         pass
     return .1
+
+
+def suivre_direct(z):
+    """Le direct avec Claude : lit ce qui arrive, pose un élément à la fois. Rend le temps d'attente pendant une construction."""
+    d, c = ici('direct'), direct.C['c']
+    try:
+        if time.monotonic() - direct.C['tour'] > 1:
+            direct.C['tour'] = time.monotonic()
+            direct.ecouter(d, True, minecraft=z.minecraft if z else None, serveur=not serveur().souci())
+            envoi = direct.a_envoyer(d)
+            if envoi:
+                envoyer_direct(envoi)
+            for nom, texte in direct.arrives(d):
+                try:
+                    if texte is None:
+                        raise ValueError(tr("fichier trop gros"))
+                    m = direct.lire(texte)
+                except (ValueError, TypeError, AttributeError, RecursionError) as ex:
+                    direct.repondre(d, 'refuse', fichier=nom, raison=str(ex)[:300])
+                    dire(tr("Meuble de Claude refusé : {}", str(ex)[:160]), True)
+                    continue
+                if c and not c.fini and c.nom != m['nom'].strip():
+                    finir_direct(c, d)                          # un autre meuble arrive : on ne laisse pas celui-ci à moitié
+                if c and c.nom == m['nom'].strip() and c.vivant():
+                    c.changer(m)
+                    c.fichier = nom
+                else:
+                    c = direct.C['c'] = direct.Chantier(m, nom)
+                    if c.neuf:
+                        direct.montrer(c)
+                direct.C['pause'] = direct.C['vite'] = False
+                dire("")
+        if c is None or c.fini or direct.C['pause'] or bpy.context.mode != 'OBJECT' or Placer.actif or deplacement_en_cours():
+            return None
+        if c.file:
+            c.suivant()
+            while direct.C['vite'] and c.file:
+                c.suivant()
+            redessiner()
+        elif not c.attend or time.monotonic() - c.debut > 180:  # la suite n'arrive pas : on garde ce qui est là
+            finir_direct(c, d)
+        return c.rythme
+    except (OSError, ValueError, RuntimeError) as ex:
+        dire(str(ex), True)
+        return None
+
+
+def finir_direct(c, dossier):
+    while c.file:
+        c.suivant()
+    obs = c.finir()
+    direct.annulable(c.nom)
+    image = os.path.join(dossier, 'retour.png')
+    avis = atelier.regarder(image, obs, version_serveur())
+    ok = all(g != 'non' for _, g in avis)
+    direct.repondre(dossier, 'construit', nom=c.nom, id=nouveau.identifiant(c.nom), fichier=c.fichier, elements=len(obs), refaits=c.total,
+                    controle=[t for t, g in avis if g != 'ok'], envoyable=ok, **({'image': image} if ok else {}))
+    redessiner()
+
+
+def envoyer_direct(nom):
+    c, d = direct.C['c'], ici('direct')
+    non = tr("« {} » n'est pas le meuble construit en direct", nom) if not c or not c.fini or c.nom != nom or not c.vivant() \
+        else tr("Un envoi est déjà en cours") if TRAVAIL['fil'] else ''
+    if not non:
+        try:
+            envoyer_neuf(bpy.context, c.objets(), lambda m: direct.repondre(d, 'envoye', nom=nom, id=m['id']),
+                         lambda t: direct.repondre(d, 'erreur', nom=nom, raison=t))
+        except (ValueError, OSError) as ex:
+            non = str(ex)
+    if non:
+        dire(non, True)
+        direct.repondre(d, 'erreur', nom=nom, raison=non)
 
 
 def montrer(id_):
@@ -950,19 +1037,60 @@ class EnvoyerNeuf(bpy.types.Operator):
         return context.mode == 'OBJECT' and not TRAVAIL['fil'] and bool(nouveau.morceaux(context))
 
     def execute(self, context):
-        l, s, z = nouveau.morceaux(context), serveur(), scene.zone(context.scene)
-        e = nouveau.chef(l, context).directworld_neuf
-        NEUF['mesure'] = nouveau.Mesure(context, l, e.avant)      # la taille automatique en dépend
         try:
-            if s.souci():
-                raise ValueError(s.souci())
-            m, _ = nouveau.construire(context, l, e, e.taille(), z.minecraft if z else None)
-            f = nouveau.ecrire(m, ici())
-            classeur().corriger(m['id'], nouveau.CATEGORIES[int(e.categorie[1:])])
+            envoyer_neuf(context, nouveau.morceaux(context))
         except (ValueError, OSError) as ex:
             dire(str(ex), True)
             return {'CANCELLED'}
-        en_fond(tr("Envoi…"), lambda: s.envoyer(f, f"DirectWorld/nouveaux/{m['id']}.json"), lambda _: dire(tr("« {} » : envoi réussi", m['nom'])))
+        return {'FINISHED'}
+
+
+def envoyer_neuf(context, l, fait=lambda m: None, rate=lambda non: None):
+    s, z, e = serveur(), scene.zone(context.scene), nouveau.chef(l, context).directworld_neuf
+    NEUF['mesure'] = nouveau.Mesure(context, l, e.avant)          # la taille automatique en dépend
+    if s.souci():
+        raise ValueError(s.souci())
+    m, _ = nouveau.construire(context, l, e, e.taille(), z.minecraft if z else None)
+    f = nouveau.ecrire(m, ici())
+    classeur().corriger(m['id'], nouveau.CATEGORIES[int(e.categorie[1:])])
+
+    def fini(_):
+        dire(tr("« {} » est parti. En jeu, clique « Le recevoir » dans le tchat", m['nom']))
+        fait(m)
+
+    en_fond(tr("Envoi…"), lambda: s.envoyer(f, f"DirectWorld/nouveaux/{m['id']}.json"), fini, rate)
+
+
+class Direct(bpy.types.Operator):
+    """Claude écrit le meuble dans un fichier de ce PC, et il se construit ici. Seulement des données, jamais de code"""
+    bl_idname, bl_label = 'directworld.direct', tr("En direct")
+    bl_options = {'INTERNAL'}
+
+    def execute(self, context):
+        r = reglages()
+        r.direct = not r.direct
+        bpy.ops.wm.save_userpref()
+        direct.oublier()
+        try:
+            direct.ecouter(ici('direct'), False)
+        except OSError as ex:
+            dire(str(ex), True)
+        return {'FINISHED'}
+
+
+class DirectGeste(bpy.types.Operator):
+    """Pendant que le meuble se construit"""
+    bl_idname, bl_label = 'directworld.direct_geste', tr("En direct")
+    bl_options = {'INTERNAL'}
+    quoi: StringProperty()
+
+    def execute(self, context):
+        if self.quoi == 'envoyer' and direct.C['c']:
+            envoyer_direct(direct.C['c'].nom)
+        elif self.quoi == 'vite':
+            direct.C.update(vite=True, pause=False)
+        else:
+            direct.C['pause'] = not direct.C['pause']
         return {'FINISHED'}
 
 
@@ -999,7 +1127,7 @@ def message(l, context):
 
 
 class PanneauZone(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_zone', tr("Zone"), 0
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_zone', tr("Zone"), 1
 
     def draw(self, context):
         l, e = self.layout, context.scene.directworld
@@ -1014,11 +1142,12 @@ class PanneauZone(Base, bpy.types.Panel):
         if not reglages().distant:
             lignes(l, tr("Serveur sur ce PC : indique son dossier « plugins » dans les préférences du module"), context, 'INFO')
             l.operator('directworld.relier', icon='URL')
-        message(l, context)
+        if z or not reglages().direct:                          # sinon la carte « En direct », juste au-dessus, le dit déjà
+            message(l, context)
 
 
 class PanneauCatalogue(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_catalogue', tr("Catalogue du serveur"), 1
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_catalogue', tr("Catalogue du serveur"), 2
 
     def draw(self, context):
         l, e, z = self.layout, context.scene.directworld, scene.zone(context.scene)
@@ -1073,7 +1202,7 @@ class PanneauCatalogue(Ouvert, bpy.types.Panel):
 
 
 class PanneauMeuble(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_meuble', tr("Meuble choisi"), 2
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_meuble', tr("Meuble choisi"), 3
 
     @classmethod
     def poll(cls, context):
@@ -1100,7 +1229,7 @@ class PanneauMeuble(Base, bpy.types.Panel):
 
 
 class PanneauRangement(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_rangement', tr("Rangement"), 3
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_rangement', tr("Rangement"), 4
 
     def draw(self, context):
         l, z, r = self.layout, scene.zone(context.scene), classeur()
@@ -1125,7 +1254,7 @@ class PanneauRangement(Ouvert, bpy.types.Panel):
 
 
 class PanneauEnvoi(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_envoi', tr("Envoyer en jeu"), 4
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_envoi', tr("Envoyer en jeu"), 5
 
     def draw(self, context):
         l, e, tous = self.layout, context.scene.directworld, scene.problemes(scene.zone(context.scene))
@@ -1153,8 +1282,42 @@ def champ(l, nom):
     return s.row(align=True)
 
 
+class PanneauDirect(Base, bpy.types.Panel):
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_direct', tr("En direct avec Claude"), 0
+
+    def draw(self, context):
+        l, c, oui = self.layout, direct.C['c'], reglages().direct
+        r = l.row()
+        r.scale_y = 1.3
+        r.operator('directworld.direct', text=tr("En direct : allumé") if oui else tr("En direct : éteint"), icon='RADIOBUT_ON' if oui else 'RADIOBUT_OFF', depress=oui)
+        if not oui:
+            lignes(l, tr("Allume, puis demande un meuble à Claude : il se construit ici, sous tes yeux."), context, 'INFO')
+            return
+        if c is None:
+            lignes(l, tr("J'attends Claude. Dis-lui par exemple : « crée-moi un buffet »"), context, 'TIME')
+        elif not c.fini:
+            n = c.total - len(c.file)
+            k = l.column(align=True)
+            k.label(text=tr("Claude construit « {} »", c.nom), icon='GREASEPENCIL')
+            k.progress(factor=n / max(1, c.total), type='BAR', text=tr("{} éléments, la suite arrive", n) if c.attend and not c.file else tr("{} éléments sur {}", n, c.total))
+            if context.mode != 'OBJECT':
+                l.label(text=tr("Reviens en mode Objet"), icon='INFO')
+            r = l.row(align=True)
+            p = direct.C['pause']
+            r.operator('directworld.direct_geste', text=tr("Reprendre") if p else tr("Pause"), icon='PLAY' if p else 'PAUSE').quoi = 'pause'
+            r.operator('directworld.direct_geste', text=tr("Tout montrer"), icon='FF').quoi = 'vite'
+        elif c.vivant():
+            k = l.column(align=True)
+            k.label(text=tr("« {} » est prêt", c.nom), icon='CHECKMARK')
+            lignes(k, tr("Une retouche ? Dis-la à Claude."), context, 'BLANK1')
+            r = l.row()
+            r.scale_y, r.enabled = 1.3, not TRAVAIL['fil']
+            r.operator('directworld.direct_geste', text=tr("Envoyer en jeu"), icon='EXPORT').quoi = 'envoyer'
+        message(l, context)
+
+
 class PanneauNouveau(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_options, bl_order = 'DIRECTWORLD_PT_nouveau', tr("Nouveau meuble"), {'DEFAULT_CLOSED'}, 5
+    bl_idname, bl_label, bl_options, bl_order = 'DIRECTWORLD_PT_nouveau', tr("Nouveau meuble"), {'DEFAULT_CLOSED'}, 6
 
     def draw(self, context):
         NEUF['vue'] = time.monotonic()
@@ -1205,7 +1368,7 @@ class PanneauNouveau(Base, bpy.types.Panel):
         message(l, context)
         id_ = nouveau.identifiant(e.nom)
         if id_:
-            l.label(text=tr("Puis en jeu :"))
+            lignes(l, tr("Puis en jeu : clique « Le recevoir » dans le tchat. Ou tape :"), context)
             c = l.column(align=True)
             for a in tr("ajouter"), tr("donner"), tr("retirer"):
                 t = f"/directworld {a} {id_}"
@@ -1213,8 +1376,8 @@ class PanneauNouveau(Base, bpy.types.Panel):
             lignes(l.column(align=True), tr("Le pack se refait : les joueurs connectés le reçoivent à nouveau."), context)
 
 
-CLASSES = (Reglages, Scene, Meuble, Nouveau, Avant, EnvoyerNeuf, Actualiser, Relier, Ouvrir, Page, Filtrer, Choisir, Trier, ArreterTri, Placer, Tourner, Supprimer, Montrer, Copier, Envoyer,
-           PanneauZone, PanneauCatalogue, PanneauMeuble, PanneauRangement, PanneauEnvoi, PanneauNouveau)
+CLASSES = (Reglages, Scene, Meuble, Nouveau, Avant, EnvoyerNeuf, Direct, DirectGeste, Actualiser, Relier, Ouvrir, Page, Filtrer, Choisir, Trier, ArreterTri, Placer, Tourner, Supprimer, Montrer, Copier, Envoyer,
+           PanneauZone, PanneauCatalogue, PanneauMeuble, PanneauRangement, PanneauEnvoi, PanneauDirect, PanneauNouveau)
 SUIVIS = ((bpy.app.handlers.depsgraph_update_post, change), (bpy.app.handlers.load_post, charge),
           (bpy.app.handlers.undo_post, revenu), (bpy.app.handlers.redo_post, revenu))
 
@@ -1237,6 +1400,7 @@ def register():
 
 
 def unregister():
+    direct.oublier()
     if bpy.app.timers.is_registered(battement):
         bpy.app.timers.unregister(battement)
     for l, f in SUIVIS:

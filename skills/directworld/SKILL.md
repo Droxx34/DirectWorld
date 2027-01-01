@@ -21,7 +21,7 @@ Parle la langue de la personne, en phrases simples : elle n'est pas forcément d
 | `/directworld` seul | dire en trois lignes où elle en est, et proposer la suite |
 | « montre-moi la visite », « comment ça marche ? » | la page, voir juste dessous |
 | « DirectWorld, étape … » | un bouton de la page : `references/page.md` |
-| « crée-moi un canapé », « refais ce meuble » | `references/meubles.md` |
+| « crée-moi un canapé », « refais ce meuble » | `references/direct.md` : il se construit sous ses yeux dans Blender. Puis `references/meubles.md` |
 | « meuble cette pièce » | partie 2 ci-dessous |
 | « range mes meubles » | carte « Rangement », coût annoncé avant |
 | « ça ne marche pas » | demande `/directworld verifier` en jeu, puis tableau du bas |
@@ -103,11 +103,14 @@ Corrige tout ce que `problemes` signale, montre une capture à la personne, et l
 
 ## 3. Créer un meuble
 
-Lis `references/meubles.md`, puis :
+**Tu écris des fichiers sur le PC où Blender est ouvert ? Fais-le en direct** : lis `references/direct.md`, puis les recettes de `references/meubles.md`. La personne
+voit le meuble se construire, demande ses retouches, dit oui, et le reçoit d'un clic en jeu. Si « En direct » est éteint, propose-le en une phrase.
+
+Sinon, lis `references/meubles.md`, puis :
 
 1. Construis-le avec `atelier.fabriquer(...)`, regarde-le avec `atelier.regarder(...)`, corrige, puis montre l'image à la personne.
 2. La personne ouvre la carte « Nouveau meuble », vérifie les réglages et clique « Envoyer ce meuble ».
-3. En jeu : `/directworld ajouter <id>`. Le plugin de meubles refait son pack : les joueurs connectés le reçoivent à nouveau, donc
+3. En jeu : elle clique « Le recevoir » dans le tchat, ou tape `/directworld ajouter <id>`. Le plugin de meubles refait son pack : les joueurs connectés le reçoivent à nouveau, donc
    regroupe les ajouts et évite les heures pleines.
 4. Attends quelques secondes, refais `/directworld exporter`, puis Ouvrir : le meuble est au catalogue.
 
@@ -123,6 +126,8 @@ Lis `references/meubles.md`, puis :
 
 | Message | Cause |
 |---|---|
+| « Claude construit… » n'apparaît pas | « En direct » éteint, Blender fermé, ou fichier écrit sur un autre ordinateur : `references/direct.md` |
+| Le message « Le recevoir » n'arrive pas | droit `directworld.admin` absent, ou plugin plus ancien que 0.9.0 : `/directworld ajouter <id>` |
 | Aucun plugin de meubles reconnu | CraftEngine ou Oraxen absent, ou en erreur au démarrage, ou adaptateur pas inscrit dans `DirectWorld.trouver` |
 | Le jeu Minecraft … est introuvable | lancer cette version une fois, ou indiquer son .jar dans les préférences |
 | Des boîtes grises à la place des meubles | le pack n'est pas arrivé, ou le plugin de meubles le refait encore : rouvrir la zone, sinon l'indiquer dans les préférences |

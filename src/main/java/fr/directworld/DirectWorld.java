@@ -60,6 +60,7 @@ import org.joml.Vector3f;
  * /directworld annuler [nom]  : retire ce qui vient de ce plan, même après un redémarrage (poses/ et blocs/)
  * /directworld ajouter &lt;id&gt;   : met au catalogue du serveur le meuble nouveaux/&lt;id&gt;.json, créé dans Blender
  * /directworld retirer &lt;id&gt;   : l'enlève du catalogue
+ * /directworld recevoir &lt;id&gt;  : ajouter puis donner, d'un clic sur le message qui annonce un meuble arrivé de Blender
  * /directworld verifier      : ce qui empêche que ça marche, et quoi faire
  * /directworld donner &lt;id&gt; [joueur] [nombre] : met un meuble dans l'inventaire, pour le poser à la main
  * </pre>
@@ -72,14 +73,18 @@ public final class DirectWorld extends JavaPlugin {
     private static final int PORTEE = 7;
     private static final long MAX_VOLUME = 4_000_000;
     /** Les mêmes, en anglais, dans le même ordre : les deux marchent pour tout le monde. */
-    private static final List<String> ACTIONS_EN = List.of("export", "place", "undo", "add", "remove", "give", "list", "check");
-    private static final List<String> ACTIONS = List.of("exporter", "poser", "annuler", "ajouter", "retirer", "donner", "liste", "verifier");
+    private static final List<String> ACTIONS_EN = List.of("export", "place", "undo", "add", "remove", "give", "get", "list", "check");
+    private static final List<String> ACTIONS = List.of("exporter", "poser", "annuler", "ajouter", "retirer", "donner", "recevoir", "liste", "verifier");
 
     /** Marque sur l'entité : le nom du plan qui l'a posée. */
     private NamespacedKey marque;
     private Meubles meubles;
     /** Un seul export, une seule pose à la fois. */
     private boolean occupe;
+    /** nouveaux/ : ce qui a déjà été annoncé, ce qui vient d'arriver (et depuis combien de passages), ce qui est au catalogue. */
+    private final Map<String, String> annonces = new HashMap<>();
+    private final Map<String, String> ajoutes = new HashMap<>();
+    private final Map<String, Integer> attente = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -89,6 +94,8 @@ public final class DirectWorld extends JavaPlugin {
             getLogger().warning(Texte.de("Aucun plugin de meubles reconnu (CraftEngine ou Oraxen) : seuls les murs et les passages se posent.").toString());
         } else {
             getLogger().info(Texte.de("Meubles : {}.", meubles.plugin()).toString());
+            noms("nouveaux").forEach(n -> annonces.put(n, marque("nouveaux", n)));
+            getServer().getScheduler().runTaskTimer(this, this::guetter, 60, 60);
         }
     }
 
@@ -114,6 +121,7 @@ public final class DirectWorld extends JavaPlugin {
             dire(qui, "<white>", "/directworld ajouter borne <gray>: ajoute au serveur le meuble créé dans Blender");
             dire(qui, "<white>", "/directworld retirer borne <gray>: l'enlève du serveur");
             dire(qui, "<white>", "/directworld donner borne <gray>: te le met dans l'inventaire ; ensuite, au choix : joueur, nombre");
+            dire(qui, "<white>", "/directworld recevoir borne <gray>: l'ajoute au serveur et te le donne, en une fois");
             dire(qui, "<white>", "/directworld liste <gray>: les zones, les plans et les poses");
             dire(qui, "<white>", "/directworld verifier <gray>: cherche ce qui ne va pas, et dit quoi faire");
             return true;
@@ -155,7 +163,8 @@ public final class DirectWorld extends JavaPlugin {
                 }
             }
             case "poser" -> poser(qui, nom);
-            case "ajouter" -> ajouter(qui, nom);
+            case "ajouter" -> ajouter(qui, nom, false);
+            case "recevoir" -> recevoir(qui, nom, a.length > 2);
             case "retirer" -> retirer(qui, nom);
             default -> annuler(qui, nom);
         }
@@ -249,7 +258,7 @@ public final class DirectWorld extends JavaPlugin {
             case "exporter" -> "zones";
             case "poser" -> "plans";
             case "annuler" -> "poses";
-            case "ajouter", "retirer" -> "nouveaux";
+            case "ajouter", "retirer", "recevoir" -> "nouveaux";
             default -> "";
         };
         return d.isEmpty() ? List.of() : noms(d).stream().filter(n -> n.startsWith(a[1].toLowerCase(Locale.ROOT))).toList();
@@ -851,25 +860,111 @@ public final class DirectWorld extends JavaPlugin {
 
     // ───────────────────────────── meubles créés dans Blender
 
-    private void ajouter(CommandSender qui, String id) {
+    /** Date et taille d'un fichier : change dès qu'il est renvoyé. */
+    private String marque(String quoi, String nom) {
+        java.io.File f = fichier(quoi, nom).toFile();
+        return f.lastModified() + " " + f.length();
+    }
+
+    /** Toutes les trois secondes, si quelqu'un peut s'en servir : annonce les meubles qui viennent d'arriver. N'ajoute jamais rien. */
+    private void guetter() {
+        List<? extends Player> gens = Bukkit.getOnlinePlayers().stream().filter(j -> j.hasPermission("directworld.admin")).toList();
+        if (gens.isEmpty()) {
+            return;
+        }
+        for (String id : noms("nouveaux")) {
+            String m = marque("nouveaux", id);
+            if (m.equals(annonces.get(id))) {
+                continue;
+            }
+            int fois = attente.merge(id + " " + m, 1, Integer::sum);
+            if (fois < 2) {
+                continue;   // peut-être encore en train d'arriver
+            }
+            Nouveau n = null;
+            Exception non = null;
+            try {
+                n = Nouveau.lire(Files.readString(fichier("nouveaux", id)), id);
+            } catch (IOException | RuntimeException ex) {
+                non = ex;
+            }
+            if (non != null && fois < 5) {
+                continue;
+            }
+            annonces.put(id, m);
+            attente.keySet().removeIf(c -> c.startsWith(id + " "));
+            for (Player j : gens) {
+                if (non != null) {
+                    refus(j, "« {} » refusé : {}.", id, Texte.raison(non));
+                } else {
+                    annoncer(j, id, n);
+                }
+            }
+        }
+    }
+
+    private static void annoncer(Player j, String id, Nouveau n) {
+        boolean fr = Texte.francais(j);
+        String c = "/directworld " + (fr ? "recevoir " : "get ") + id;
+        j.sendRichMessage("<gold>[DirectWorld] <white>" + Texte.de("« {} » arrive de Blender.", propre(n.nom())).en(fr)
+                + " <green><click:run_command:'" + c + "'><hover:show_text:\"" + Texte.de("L'ajoute et te le donne. Tous les joueurs rechargent le pack.").en(fr)
+                + "\">[" + Texte.de("Le recevoir").en(fr) + "]</hover></click> <gray><click:run_command:'" + c + " -'>[" + Texte.de("Plus tard").en(fr) + "]</click>");
+        if (n.clic().equals("commande")) {
+            dire(j, "<yellow>", "Au clic, il lance : /{}", propre(n.commande()));
+        }
+    }
+
+    /** Un texte venu d'un fichier, montré tel quel : aucune balise. */
+    private static String propre(String s) {
+        return s.replaceAll("[<\\\\]", "");
+    }
+
+    private void recevoir(CommandSender qui, String id, boolean tard) {
+        if (tard) {
+            dire(qui, "<gray>", "Il t'attend. Quand tu veux : /directworld recevoir {}", id);
+            return;
+        }
+        boolean deja = meubles != null && meubles.ajoute(id) && marque("nouveaux", id).equals(ajoutes.get(id));
+        if (!deja && !ajouter(qui, id, true) || !(qui instanceof Player j)) {
+            return;
+        }
+        ItemStack it = meubles.objet(id);
+        if (it == null) {
+            refus(qui, "Il est ajouté, mais pas encore prêt. Dans un instant : /directworld donner {}", id);
+        } else if (j.getInventory().getItemInMainHand().isEmpty()) {
+            j.getInventory().setItemInMainHand(it);
+            getLogger().info(Texte.de("Meuble « {} » x{} donné à {} par {}.", id, 1, j.getName(), j.getName()).toString());
+            ok(qui, "« {} » est dans ta main. <gray>Pose-le d'un clic droit.", id);
+        } else {
+            donner(qui, new String[]{"donner", id});
+        }
+    }
+
+    /** court : un clic sur « Le recevoir », la suite est faite pour la personne. Vrai si le meuble est au catalogue. */
+    private boolean ajouter(CommandSender qui, String id, boolean court) {
         Path f = fichier("nouveaux", id);
         if (meubles == null || !Files.isRegularFile(f)) {
             refus(qui, meubles == null ? "Aucun plugin de meubles sur ce serveur." : "Aucun meuble « {} » : envoie-le depuis Blender.", id);
-            return;
+            return false;
         }
         boolean refait = meubles.ajoute(id);
         try {
+            String m = marque("nouveaux", id);
             Nouveau n = Nouveau.lire(Files.readString(f), id);
             meubles.ajouter(n);
             getLogger().info(Texte.de(refait ? "Meuble « {} » refait par {}{}." : "Meuble « {} » ajouté par {}{}.", id, qui.getName(),
                     n.clic().equals("commande") ? Texte.de(", au clic : {}", n.commande()) : "").toString());
-            ok(qui, "« {} » {}. <gray>Le pack se refait. Pour l'avoir en main : /directworld donner {}. Pour le placer dans Blender : /directworld exporter, puis Ouvrir.",
+            ajoutes.put(id, m);
+            annonces.put(id, m);
+            ok(qui, court ? "« {} » {}. <gray>Le pack se refait." : "« {} » {}. <gray>Le pack se refait. Pour l'avoir en main : /directworld donner {}. Pour le placer dans Blender : /directworld exporter, puis Ouvrir.",
                     id, refait ? Texte.de("refait") : Texte.de("ajouté à {}", meubles.plugin()), id);
+            return true;
         } catch (IOException | RuntimeException ex) {
             if (ex instanceof RuntimeException) {
                 getLogger().log(java.util.logging.Level.WARNING, Texte.de("Meuble « {} »", id).toString(), ex);
             }
             refus(qui, "« {} » refusé : {}.", id, Texte.raison(ex));
+            return false;
         }
     }
 

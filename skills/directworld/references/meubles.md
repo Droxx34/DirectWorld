@@ -3,6 +3,9 @@
 Minecraft montre sans mod des **boîtes** et des **plaques**, droites ou penchées. Une boule se fait en trois boîtes croisées, un tube en deux
 boîtes tournées de 45°. À partir de Minecraft 26.1, de vraies formes lisses sont possibles : voir la fin.
 
+**Claude est sur le même PC que Blender : passe par `direct.md`**, le meuble se construit sous les yeux de la personne. Mêmes mots qu'ici, en JSON (`tour`, `de`
+et `a` en listes). Sans accès à son PC, ce script :
+
 ```python
 import bpy, importlib
 nom = next(k for k in bpy.context.preferences.addons.keys() if k.split('.')[-1] == 'directworld')

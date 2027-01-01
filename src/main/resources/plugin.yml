@@ -8,7 +8,7 @@ softdepend: [Oraxen, CraftEngine]
 commands:
   directworld:
     description: Furnish an area from Blender
-    usage: /directworld <export|place|undo|add|remove|give|list|check> [name]
+    usage: /directworld <export|place|undo|add|remove|give|get|list|check> [name]
     permission: directworld.donner
 permissions:
   directworld.admin:

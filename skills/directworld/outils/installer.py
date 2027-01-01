@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -379,10 +380,8 @@ if a.code:
 if a.fichiers is None and not a.code and a.blender is None and not a.plugin and not a.worldedit and not a.craftengine and a.oraxen is None:
     bons = [b for b in bl if numero(b[0]) >= (4, 2)]
     print('Blender   :', f'{bons[0][0]}, {bons[0][1]}' if bons else f'trop ancien ({bl[0][0]}), il faut 4.2 ou plus' if bl else 'pas trouvé (4.2 ou plus)')
-    base = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), '.minecraft', 'versions')
-    base = base if os.path.isdir(base) else os.path.expanduser('~/Library/Application Support/minecraft/versions')
-    jeux = [os.path.basename(f)[:-4] for f in glob.glob(os.path.join(base, '*', '*.jar'))]
-    print('Jeu Minecraft de ce PC :', ', '.join(sorted(jeux)) or 'pas trouvé au dossier habituel (un autre launcher peut l\'avoir)')
+    jeux = runpy.run_path(os.path.join(SOURCE, 'blender', 'directworld', 'jeux.py'))['versions']()           # la même recherche que dans Blender
+    print('Jeu Minecraft de ce PC :', ', '.join(jeux) or 'pas trouvé (un autre launcher peut l\'avoir : son .jar se choisit dans les préférences du module)')
     print('rclone    :', 'là' if rclone() else 'absent (utile seulement si le serveur est à distance)')
     if a.serveur:
         print('\nLe serveur')
@@ -390,7 +389,7 @@ if a.fichiers is None and not a.code and a.blender is None and not a.plugin and 
         print(vu)
         m = re.search(r'Minecraft : ([\d.]+)', vu)
         if m and jeux and m.group(1) not in jeux:
-            print(f'Attention : le jeu {m.group(1)} n\'est pas sur ce PC au dossier habituel. Blender en a besoin pour ses images : la personne lance cette version une fois')
+            print(f'Attention : le jeu {m.group(1)} n\'a pas été trouvé sur ce PC. Blender en a besoin pour ses images : la personne lance cette version une fois')
 if a.blender is not None:
     f = a.blender or next((f for v, f in bl if numero(v) >= (4, 2)), None)
     module(f) if f else sys.exit('Blender 4.2 ou plus : pas trouvé. Donne son chemin après --blender')

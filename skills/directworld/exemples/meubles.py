@@ -69,11 +69,11 @@ EXEMPLES['lampadaire'] = ("Lampadaire", dict(metal=METAL, abat=dict(dessin=['o',
 _L = dict(dessin=['rrbbjgvvbrjj', 'rrbbjgvvbrjj', 'wwbbjgwwbrjj', 'rrbbjgvvbrjj', 'rrbbjgvvbrjj'], couleurs=dict(r='#a8443a', b='#2f5f8a', j='#d9a83e', g='#4f7f4a', v='#6a4a86', w='#eadfc8'))
 # Chaque rangée de livres a sa largeur et son retrait ; un livre penché et un objet cassent la répétition.
 EXEMPLES['bibliotheque'] = ("Bibliothèque", dict(bois=BOIS, fond=NOYER, livres=_L, rouge=uni('#a8443a'), pot=uni('#e8e2d6', .02), vert=uni('#5a9142', .16)),
-    [C((.3, 5, 0), (1.6, 15, 32), 'bois'), C((14.4, 5, 0), (15.7, 15, 32), 'bois'), C((1.4, 14.2, 0), (14.6, 14.8, 31.8), 'fond'), C((1.4, 5.6, 0), (14.6, 14.2, 1.6), 'bois'), C((0, 4.6, 32), (16, 15.4, 33.2), 'bois')]
+    [C((.3, 5, 0), (1.6, 15, 30.8), 'bois'), C((14.4, 5, 0), (15.7, 15, 30.8), 'bois'), C((1.4, 14.2, 0), (14.6, 14.8, 30.6), 'fond'), C((1.4, 5.6, 0), (14.6, 14.2, 1.6), 'bois'), C((0, 4.6, 30.8), (16, 15.4, 32), 'bois')]
     + [C((1.4, 5.4, z), (14.6, 14.2, z + 1.2), 'bois') for z in (9.4, 17.2, 25)]
     + [C((1.6, 7, 1.6), (13, 13, 8.4), 'pot', faces=dict(avant='livres')), C((1.6, 7.6, 10.6), (9.8, 13.4, 16.2), 'pot', faces=dict(avant='livres')), C((10.7, 7.4, 10.5), (12, 13, 16.3), 'rouge', tour=(0, -14, 0)),
        C((5.8, 6.8, 18.4), (14.4, 13, 24), 'pot', faces=dict(avant='livres')), C((2.2, 8, 18.4), (4.8, 10.6, 21), 'pot'), C((1.9, 7.7, 20.9), (5.1, 10.9, 23.6), 'vert', tour=(0, 0, 20)),
-       C((1.6, 7.2, 26.2), (12, 13, 31.2), 'pot', faces=dict(avant='livres'))], dict(categorie='Rangement', clic='coffre', rangees=3))
+       C((1.6, 7.2, 26.2), (12, 13, 30.5), 'pot', faces=dict(avant='livres'))], dict(categorie='Rangement', clic='coffre', rangees=3))
 
 # Des feuilles en plaques, dessinées avec de la transparence : bien plus fin que des cubes verts.
 _F = dict(dessin=['....vv....', '..vvVVvv..', '.vVVccVVv.', 'vVVVccVV.v', 'vV.VccVVVv', '.VVVccV.V.', '.vVVccVVv.', '..vVccVv..', '...vccv...', '....cc....'],

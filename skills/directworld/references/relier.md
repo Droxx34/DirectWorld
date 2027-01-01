@@ -24,11 +24,12 @@ print(bpy.ops.directworld.actualiser())
 3. Blender, touche N, onglet DirectWorld, **« Relier un serveur à distance »** : recopier ces lignes, taper le mot de passe, OK.
 4. Le module cherche le dossier `plugins` tout seul et montre les zones.
 
-Refaire ce geste ne casse rien : l'accès d'avant n'est remplacé que si la nouvelle connexion marche.
+Refaire ce geste ne casse rien : l'accès d'avant n'est remplacé que si la nouvelle connexion marche et qu'il y a un dossier `plugins`. Sinon Blender le dit, et
+« Relier » propose ensuite « Remplacer l'accès d'avant quand même ».
 
 **À qui on parle.** En SFTP, rclone retient l'identité du serveur à la première connexion. Si elle change, rien n'est envoyé, pas même le mot de passe. Un
 accès fait avant la 0.8.1 est complété tout seul à la prochaine lecture. Limite à connaître : la toute première connexion ne peut être comparée à rien. Si
-l'hébergeur donne son empreinte (« SHA256:… »), compare-la à celle qu'affiche `outils/installer.py --distant directworld`. Il faut rclone 1.75 ou plus.
+l'hébergeur donne son empreinte (« SHA256:… »), compare-la à celle écrite dans les préférences du module, sous « Relier un serveur à distance » (ou par `outils/installer.py --distant directworld`). Il faut rclone 1.75 ou plus.
 
 Le mot de passe ne passe pas par Claude. rclone le garde dans son propre fichier, seulement brouillé : ne pas partager ce fichier. FTP simple envoie le mot
 de passe en clair ; préférer SFTP quand l'hébergeur l'offre. Si l'hébergeur permet de créer un accès limité au dossier `plugins`, c'est mieux.

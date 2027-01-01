@@ -22,7 +22,8 @@ personne de fermer l'ancienne. Pas d'outil d'artefact ? Dis-le en une ligne, et 
 
 Des messages qui commencent par « DirectWorld, étape … » (« DirectWorld, … step »). Ils viennent des boutons, c'est la personne qui parle. Ils contiennent ses
 réponses : ne les redemande pas. « Lancer l'installation » est son accord pour installer sur son PC ; « Je n'ai pas encore de serveur » : `installer.md`, partie 2. « Dépose-les » est son accord pour le serveur, avec
-la liste exacte qu'elle a vue, et rien d'autre.
+la liste exacte qu'elle a vue, et rien d'autre. Le message dit si elle a coché « J'ai une sauvegarde récente de ma map ». « Sauvegarde : pas encore » : dépose
+quand même (un plugin ne change pas la map), mais rappelle la sauvegarde et attends-la avant le premier `/directworld poser`.
 
 ## Ce que tu écris
 

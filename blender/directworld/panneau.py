@@ -13,7 +13,7 @@ from bpy_extras import view3d_utils
 from gpu_extras.batch import batch_for_shader
 from mathutils import Euler, Vector
 
-from . import langue, nouveau, regles, scene, sources, tri
+from . import jeux, langue, nouveau, regles, scene, sources, tri
 from .langue import tr
 
 PAR_PAGE = 8
@@ -22,7 +22,7 @@ IMAGES = None                 # petites images, données à l'interface
 VISIBLES = []                 # meubles dont l'image est demandée
 TRAVAIL = {'fil': None}       # une seule opération avec le serveur à la fois
 SALE = {'oui': True, 'relire': True}
-IDENTITE = {'change': False}  # le serveur SFTP n'est plus celui qu'on connaît : « Relier » propose de l'accepter
+REFUS = {'identite': False, 'plugins': False}        # ce que « Relier » a refusé : il propose alors de l'accepter
 CLASSEUR = {'r': None}        # tri.Rangement du dossier du PC
 DEMANDE = {'ids': [], 'texte': '', 'vu': 0.}        # ce que Claude est en train de ranger
 
@@ -36,6 +36,7 @@ class Reglages(bpy.types.AddonPreferences):
                          get=lambda s: langue.CHOIX.index(langue.choix()), set=lambda s, v: langue.choisir(langue.CHOIX[v]))
     distant: StringProperty(name=tr("Dossier « plugins » du serveur"), description=tr("Un dossier de ce PC (serveur local, lecteur réseau), "
                             "ou « nom:chemin/plugins » d'un accès rclone déjà réglé"))
+    empreinte: StringProperty(options={'HIDDEN'})            # SHA256 de la clé du serveur, comme l'écrivent les hébergeurs
     rclone: StringProperty(name="rclone", default='rclone', description=tr("Le programme rclone, si le serveur est à distance"))
     local: StringProperty(name=tr("Dossier de travail"), default=os.path.join(os.path.expanduser('~'), 'DirectWorld'), subtype='DIR_PATH')
     jeu: StringProperty(name=tr("Jeu Minecraft"), subtype='FILE_PATH', description=tr("Le fichier .jar de la version du serveur ; vide : trouvé tout seul"))
@@ -45,6 +46,8 @@ class Reglages(bpy.types.AddonPreferences):
         self.layout.prop(self, 'langue')
         self.layout.prop(self, 'distant')
         self.layout.operator('directworld.relier', icon='URL')
+        if self.empreinte:
+            self.layout.label(text=tr("Identité du serveur : {}", self.empreinte), icon='LOCKED')
         for n in ('rclone', 'local'):
             self.layout.prop(self, n)
         self.layout.label(text=tr("Vide : trouvé tout seul"))
@@ -384,7 +387,7 @@ def poser_image(id_, a):
 
 def trouver_jeu(version):
     f = bpy.path.abspath(reglages().jeu)
-    return f if f and os.path.isfile(f) else sources.jar_du_jeu(version)
+    return f if f and os.path.isfile(f) else jeux.jar_du_jeu(version)
 
 
 def trouver_pack(du_serveur):
@@ -408,7 +411,8 @@ class Actualiser(bpy.types.Operator):
             dire(s.souci(), True)
             return {'CANCELLED'}
 
-        def fini(l):
+        def fini(r):
+            reglages().empreinte, l = r
             NOMS[:] = l
             e = bpy.context.scene.directworld
             if len(l) == 1 and not e.nom:
@@ -418,10 +422,10 @@ class Actualiser(bpy.types.Operator):
 
         def travail():
             try:
-                s.retenir_identite()
-                return sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz'))
+                e = s.empreinte()
+                return e, sorted(n[:-8] for n in s.liste('zones') if n.endswith('.json.gz'))
             except sources.AutreServeur:
-                IDENTITE['change'] = True
+                REFUS['identite'] = True
                 raise
 
         en_fond(tr("Lecture du serveur…"), travail, fini)
@@ -437,6 +441,8 @@ class Relier(bpy.types.Operator):
     port: IntProperty(name=tr("Port"), default=22, min=1, max=65535)
     utilisateur: StringProperty(name=tr("Utilisateur"))
     mot_de_passe: StringProperty(name=tr("Mot de passe"), subtype='PASSWORD', options={'SKIP_SAVE'})
+    remplacer: BoolProperty(name=tr("Remplacer l'accès d'avant quand même"), options={'SKIP_SAVE'},
+                            description=tr("Le chemin du dossier « plugins » sera à écrire à la main"))
     nouvelle: BoolProperty(name=tr("Accepter la nouvelle identité du serveur"), options={'SKIP_SAVE'},
                            description=tr("Seulement si ton hébergeur a réinstallé ou déplacé ton serveur"))
 
@@ -450,24 +456,30 @@ class Relier(bpy.types.Operator):
         c.row().prop(self, 'genre', expand=True)
         for n in ('hote', 'port', 'utilisateur', 'mot_de_passe'):
             c.prop(self, n)
-        if IDENTITE['change'] and self.genre == 'SFTP':
+        if REFUS['identite'] and self.genre == 'SFTP':
             c.prop(self, 'nouvelle')
+        if REFUS['plugins']:
+            c.prop(self, 'remplacer')
 
     def execute(self, context):
-        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, self.mot_de_passe, self.nouvelle and IDENTITE['change'])
+        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, self.mot_de_passe)
+        nouvelle, garder = self.nouvelle and REFUS['identite'], bool(re.match('directworld:.', reglages().distant)) and not (self.remplacer and REFUS['plugins'])
         self.mot_de_passe = ''
 
         def travail():
             try:
-                d = sources.relier(r, 'directworld', *a)
+                d = sources.relier(r, 'directworld', *a, nouvelle, garder)
             except sources.AutreServeur:
-                IDENTITE['change'] = True
+                REFUS['identite'] = True
                 raise
-            IDENTITE['change'] = False
+            except sources.SansPlugins:
+                REFUS['plugins'] = garder
+                raise
+            REFUS.update(identite=False, plugins=False)
             return d
 
         def fini(d):
-            reglages().distant = d
+            reglages().distant, reglages().empreinte = d
             bpy.ops.wm.save_userpref()
             bpy.ops.directworld.actualiser()
 
@@ -523,7 +535,7 @@ def montrer_zone(context, nom, chemin, plan, souci=''):
     e, d = context.scene.directworld, regles.lire_entete(chemin)
     jeu = trouver_jeu(d['minecraft'])
     if jeu is None:
-        la = ', '.join(sources.versions_proches(d['minecraft'])[:4])
+        la = ', '.join(jeux.versions()[:4])
         raise ValueError(tr("Le jeu Minecraft {} est introuvable sur ce PC", d['minecraft']) + (tr(" (trouvé : {})", la) if la else "")
                          + tr(" : lance cette version une fois, ou indique son fichier .jar dans les préférences"))
     if scene.ressources(jeu, trouver_pack(d.get('pack'))):

@@ -1,5 +1,6 @@
-"""Où trouver les images du jeu sur le PC, et l'échange de fichiers avec le serveur (dossier du PC, ou rclone)."""
-import glob
+"""L'échange de fichiers avec le serveur (dossier du PC, ou rclone)."""
+import base64
+import hashlib
 import os
 import re
 import shutil
@@ -8,28 +9,17 @@ import subprocess
 from .langue import tr
 
 
-def jar_du_jeu(version):
-    """Le jeu de cette version, chez les launchers connus ; None s'il n'y est pas."""
-    m = os.path.expanduser('~')
-    bases = [os.environ.get('APPDATA') or m, m, os.path.join(m, 'Library', 'Application Support'), os.path.join(m, '.local', 'share')]
-    motifs = [('.minecraft', 'versions'), ('minecraft', 'versions'), ('com.modrinth.theseus', 'meta', 'versions'), ('ModrinthApp', 'meta', 'versions'),
-              ('curseforge', 'minecraft', 'Install', 'versions')]
-    l = [os.path.join(b, *d, version, version + '.jar') for b in bases for d in motifs]
-    l += [os.path.join(b, 'PrismLauncher', 'libraries', 'com', 'mojang', 'minecraft', version, f'minecraft-{version}-client.jar') for b in bases]
-    return next((f for f in l if os.path.isfile(f)), None)
-
-
-def versions_proches(version):
-    """Pour le message d'erreur : les versions du jeu présentes sur le PC."""
-    base = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), '.minecraft', 'versions', '*', '*.jar')
-    return sorted(os.path.basename(f)[:-4] for f in glob.glob(base))
-
-
 RETENIR = '--sftp-pin-host-key'                              # rclone 1.75 : retient l'identité du serveur à la première connexion
 
 
 def trop_vieux():
     return OSError(tr("rclone est trop ancien pour vérifier l'identité du serveur : mets-le à jour (1.75 ou plus)"))
+
+
+def empreintes(cles):
+    """« ssh-ed25519 AAAA… » de rclone, en « SHA256:… » comme ssh."""
+    return ', '.join('SHA256:' + base64.b64encode(hashlib.sha256(base64.b64decode(c.split()[-1])).digest()).decode().rstrip('=')
+                     for c in cles.replace('"', '').split(',') if c.strip())
 
 
 class Panne(OSError):
@@ -82,10 +72,10 @@ class Serveur:
         l = self._lancer('config', 'show', nom).decode('utf-8', 'replace').splitlines()
         return {k.strip(): v.strip() for k, v in (x.split('=', 1) for x in l if '=' in x) if k.strip() != 'pass'}
 
-    def retenir_identite(self):
-        """Un accès SFTP fait avant la 0.8.1 ne vérifiait pas à qui il parle : rclone retient l'identité du serveur, une seule fois."""
+    def empreinte(self):
+        """L'identité du serveur retenue par rclone, ou ''. Un accès SFTP fait avant la 0.8.1 n'en avait pas : elle est retenue ici, une seule fois."""
         if not self.par_rclone or not self.rclone or self.distant.split(':')[0] != 'directworld':
-            return
+            return ''
         r = self._regle('directworld')
         if r.get('type') == 'sftp' and not r.get('host_keys') and not r.get('known_hosts_file'):
             try:
@@ -94,6 +84,8 @@ class Serveur:
                 if 'unknown flag' in ex.tout:
                     raise trop_vieux() from None
                 raise
+            r = self._regle('directworld')
+        return empreintes(r.get('host_keys', ''))
 
     def _noms(self, sorte, chemin):
         return [n for n in self._lancer('lsf', sorte, chemin).decode('utf-8').split('\n') if n]
@@ -153,11 +145,12 @@ class Serveur:
             self._lancer('copyto', '--ignore-times', ici, f'{self.distant}/{chemin}')                    # rclone d'avant 1.63
 
 
-def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_identite=False):
-    """Règle l'accès rclone « nom » et cherche le dossier des plugins ; rend « nom:chemin ». Le mot de passe ne passe que par rclone,
+def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_identite=False, garder=False):
+    """Règle l'accès rclone « nom » et cherche le dossier des plugins ; rend (« nom:chemin », empreinte). Le mot de passe ne passe que par rclone,
     qui le garde brouillé dans son propre fichier ; il n'est écrit nulle part ailleurs. Essayé d'abord sous un nom provisoire : un accès
     qui marchait n'est remplacé qu'une fois la connexion réussie.
-    SFTP : l'identité du serveur est retenue ; si elle change, le mot de passe ne part pas, sauf « nouvelle_identite »."""
+    SFTP : l'identité du serveur est retenue ; si elle change, le mot de passe ne part pas, sauf « nouvelle_identite ».
+    « garder » : sans dossier « plugins », l'accès d'avant reste en place."""
     exe = shutil.which(rclone or 'rclone')
     if not exe:
         raise OSError(tr("rclone est introuvable : installe-le (rclone.org), puis indique-le ici"))
@@ -167,7 +160,7 @@ def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_i
     if not re.fullmatch(r'[\w.-]+', hote) or not port.isdigit() or not utilisateur.strip() or not mot_de_passe:
         raise OSError(tr("Il manque l'adresse, l'utilisateur ou le mot de passe"))
     try:
-        return _relier(exe, nom, genre, hote, port, utilisateur.strip(), mot_de_passe, nouvelle_identite)
+        return _relier(exe, nom, genre, hote, port, utilisateur.strip(), mot_de_passe, nouvelle_identite, garder)
     except (SansPlugins, AutreServeur):
         raise
     except (OSError, subprocess.TimeoutExpired) as ex:
@@ -180,39 +173,44 @@ def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_i
             raise OSError(tr("Certificat du serveur pas reconnu : écris le nom donné par l'hébergeur (pas une adresse en chiffres), ou choisis SFTP")) from None
         if 'tls required' in t or 'ssl required' in t or 'must use' in t and 'tls' in t:
             raise OSError(tr("Ce serveur refuse le FTP simple : choisis FTPS, ou SFTP")) from None
-        if any(m in t for m in ('refused', 'no such host', 'timeout', 'timed out', 'unreachable', 'eof', 'handshake', 'lookup')):
+        # Windows traduit la fin du message (« Aucune connexion… ») : « dial tcp » et « connectex » restent
+        if any(m in t for m in ('refused', 'no such host', 'timeout', 'timed out', 'unreachable', 'eof', 'handshake', 'lookup', 'dial tcp', 'connectex', "couldn't connect")):
             raise OSError(tr("Pas de réponse à {}, port {} : vérifie l'adresse, le port et le choix SFTP ou FTP", hote, port)) from None
         raise
 
 
-def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_identite):
+def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_identite, garder):
     s, essai = Serveur(exe, nom + ':', ''), nom + '_essai'
     s.rclone = exe
     r = subprocess.run([exe, 'obscure', '-'], input=mot_de_passe.encode(), capture_output=True, timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode:
         raise OSError(tr("rclone n'a pas accepté le mot de passe"))
-    reglages = ('sftp' if genre == 'SFTP' else 'ftp', 'host', hote, 'port', port, 'user', utilisateur,
-                'pass', r.stdout.decode().strip(), *{'SFTP': ('set_modtime', 'false'), 'FTPS': ('explicit_tls', 'true')}.get(genre, ()), '--no-obscure')
+    # « nom=valeur », car un mot de passe brouillé peut commencer par un tiret, et rclone le prendrait pour une option
+    reglages = ('sftp' if genre == 'SFTP' else 'ftp', 'host=' + hote, 'port=' + port, 'user=' + utilisateur, 'pass=' + r.stdout.decode().strip(),
+                *{'SFTP': ('set_modtime=false',), 'FTPS': ('explicit_tls=true',)}.get(genre, ()), '--no-obscure')
     sftp, cle = genre == 'SFTP', ''
     if sftp and not nouvelle_identite and nom + ':' in s._lancer('listremotes').decode('utf-8').split():
         avant = s._regle(nom)
         if (avant.get('type'), avant.get('host'), avant.get('port', '22')) == ('sftp', hote, port):
             cle = avant.get('host_keys', '')
     try:
-        s._lancer('config', 'create', essai, *reglages, *(('host_keys', cle) if cle else ()))
+        s._lancer('config', 'create', essai, *reglages, *(('host_keys=' + cle,) if cle else ()))
         vus, chemin = _plugins(s, essai, *((RETENIR,) if sftp and not cle else ()))
+        vus = ', '.join(vus[:8]) or tr("aucun")
+        if chemin is None and garder:
+            raise SansPlugins(tr("Aucun dossier « plugins » ici : l'accès d'avant est gardé. Dossiers vus : ") + vus)
         if sftp:
             cle = s._regle(essai).get('host_keys')
             if not cle:
                 raise OSError(tr("L'identité du serveur n'a pas pu être retenue : recommence"))
-            reglages += ('host_keys', cle)
+            reglages += ('host_keys=' + cle,)
         s._lancer('config', 'delete', nom)                   # sinon rclone mélangerait les anciens réglages aux nouveaux
         s._lancer('config', 'create', nom, *reglages)
     finally:
         s._lancer('config', 'delete', essai)
     if chemin is None:
-        raise SansPlugins(tr("Connecté, mais aucun dossier « plugins ». Dossiers vus : ") + (', '.join(vus[:8]) or tr("aucun")))
-    return f'{nom}:{chemin}'
+        raise SansPlugins(tr("Connecté, mais aucun dossier « plugins ». Dossiers vus : ") + vus)
+    return f'{nom}:{chemin}', empreintes(cle)
 
 
 def _plugins(s, nom, *d_abord):

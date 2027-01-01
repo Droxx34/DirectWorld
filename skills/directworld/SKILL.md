@@ -28,10 +28,14 @@ Parle la langue de la personne, en phrases simples : elle n'est pas forcément d
 | « un joueur ne voit pas les meubles » | `references/pack.md` |
 | « mets à jour », « désinstalle », « reviens en arrière » | `references/entretien.md` |
 
-## La page d'installation : obligatoire, sans demander
+## Installer : deux chemins, elle choisit
 
-**À la première demande d'installer, de montrer comment ça marche ou de relier son serveur, crée la page de `page/` tout de suite**, avant toute question :
-`references/page.md`. Elle pose les questions, montre où on en est, et ses boutons t'envoient les demandes. La personne y choisit : toi de A à Z, ou elle, guidée.
+**À la première demande d'installer ou de relier son serveur, demande-lui d'abord de choisir**, avec la question de `references/page.md`, et attends sa réponse :
+
+- **le guide visuel** (conseillé) : une page avec une voix et des boutons. Elle pose les questions et montre où on en est. Mets-la à jour après chaque étape vérifiée, et à la fin ;
+- **la conversation** : pas de page, tu poses les questions et tu dis l'avancement ici (`references/installer.md`, « Dans la conversation »).
+
+Ne crée jamais la page d'installation avant sa réponse : elle garde des données et peut t'envoyer des messages, c'est à la personne de l'accepter.
 
 ## Règles
 

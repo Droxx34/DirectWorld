@@ -30,7 +30,7 @@ Open a new conversation and type:
 
     /directworld install
 
-or write "install DirectWorld". It makes a page, with a voice. Answer on it and click: it guides you, and Claude asks before touching the server.
+or write "install DirectWorld". It asks you to choose: the visual guide, a page with a voice and buttons, or staying in the conversation. Either way, it guides you and asks before touching the server.
 
 Then, to watch furniture being built before your eyes: open Blender, N key, DirectWorld tab, turn on "Live", and ask Claude Code on your computer.
 

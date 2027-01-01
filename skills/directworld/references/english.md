@@ -18,6 +18,10 @@ Ces guides sont en français pour toi. À elle, dis tout dans sa langue, avec **
 
 Elle peut aussi te dire `/directworld install` : c'est « installer ».
 
+La question du début, en anglais : « How would you like to install DirectWorld? 1. **With the visual guide** (recommended): a private page, with a voice, that shows each step. To follow
+the installation, it keeps your answers and the progress in a small database only you can read, and its buttons can send me a message. Its code comes from the DirectWorld repository.
+2. **Here, in the conversation**: no page, I guide you in writing. »
+
 Sur la page, en anglais : « Claude, start to finish » ou « Me, guided », « Start the installation », « Connected », « Add them ».
 
 | Dans Blender | En anglais |

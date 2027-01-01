@@ -30,7 +30,7 @@ Ouvre une nouvelle conversation et tape :
 
     /directworld installer
 
-ou écris « installe DirectWorld ». Il crée une page, avec la voix. Réponds dessus et clique : elle te guide, et Claude te demande avant de toucher au serveur.
+ou écris « installe DirectWorld ». Il te demande de choisir : le guide visuel, une page avec une voix et des boutons, ou rester dans la conversation. Dans les deux cas, il te guide et te demande avant de toucher au serveur.
 
 Ensuite, pour voir un meuble se construire sous tes yeux : ouvre Blender, touche N, onglet DirectWorld, allume « En direct », et demande-le à Claude Code sur ton PC.
 

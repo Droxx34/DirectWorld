@@ -22,7 +22,7 @@ from . import atelier, nouveau, tri
 from .langue import tr
 
 RESERVES = ('etat.json', 'retour.json', 'envoyer.json')
-POIDS, MATIERES, DESSIN, LOIN, VIEUX = 1_000_000, 64, 128, 160, 600      # octets, nombre, pixels, pixels, secondes
+POIDS, MATIERES, DESSIN, LOIN, VIEUX = 1_000_000, 512, 128, 160, 600      # octets, nombre, pixels, pixels, secondes
 CLES = {'nom', 'categorie', 'reglages', 'fini', 'matieres', 'cubes'}
 CLES_CUBE = {'de', 'a', 'matiere', 'faces', 'tour', 'nom', 'arrondi', 'forme', 'pas'}
 CHOIX = {'pose': ('sol', 'mur', 'plafond'), 'clic': ('rien', 'asseoir', 'coffre', 'commande')}

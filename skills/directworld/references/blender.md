@@ -20,9 +20,12 @@ https://academy.claude.com/tutorials/using-the-blender-connector-in-claude
 4. **Dans l'application Claude** : Réglages, Connecteurs, chercher « Blender », installer. Puis une nouvelle conversation.
 5. **Essai** : demande la liste des objets de la scène. Une scène neuve répond Camera, Cube, Light.
 
-**Claude Code** ne voit pas les connecteurs de l'application. Il faut lui donner le programme `blender-mcp` que l'application a installé, avec
+**Claude Code** ne voit pas les connecteurs de l'application. Regarde d'abord si la commande `claude` répond (`claude --version`).
+
+- **Introuvable**, ce qui arrive avec l'onglet Code de l'application de bureau : arrête-toi là, n'installe rien pour ça. Crée les meubles avec `direct.md`, et pour les
+  placer, guide la personne à la souris, ou donne-lui un script à coller. Elle peut aussi placer avec toi depuis le mode conversation de l'application, qui a le connecteur.
+- **Elle répond** : donne-lui le programme `blender-mcp` que l'application a installé, avec
 `claude mcp add blender -- "<chemin de blender-mcp>"`. Cherche ce programme dans le dossier « Claude Extensions » de l'application, ne devine pas son chemin.
-`claude` introuvable dans un terminal ? L'application ne l'installe pas toujours : n'installe rien pour ça, la personne place à la souris.
 Puis relancer Claude Code ; `claude mcp list` doit dire « Connected ».
 
 ## À dire à la personne

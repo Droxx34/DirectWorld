@@ -32,7 +32,9 @@ Lis `~/DirectWorld/direct/etat.json` (le « Dossier de travail » des préféren
 **Une retouche** (« plus foncé », « plus large ») : change le même fichier, garde le même `nom` et l'ordre des cubes. Seul ce qui change se refait, au même
 endroit, même si elle l'a déplacé. Ctrl + Z enlève la dernière version. Un autre meuble : un autre fichier, un autre `nom`.
 
-Seulement des données : un mot inconnu, du code, plus de 512 cubes ou un nombre impossible sont refusés, et rien ne bouge dans sa scène.
+Seulement des données : un mot inconnu, du code ou un nombre impossible sont refusés, et rien ne bouge dans sa scène. Les limites : 512 cubes,
+512 matières, 128 × 128 lettres par dessin, 40 lettres pour un nom, 160 pixels de coordonnée, 1 Mo par fichier. Deux pièces de même taille ? Donne-leur la même
+matière : le meuble est plus léger en jeu, et plus court à écrire.
 
 ## L'envoyer en jeu
 

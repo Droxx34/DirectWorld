@@ -96,13 +96,23 @@ ecrire('tabouret.json', TABOURET)
 passe(3)
 verif('un seul élément change', retour()['refaits'] == 1 and objets('Tabouret direct').keys() == la.keys())
 
+# beaucoup de matières, comme un meuble où chaque pièce a son dessin
+gros = {'nom': 'Gros', 'matieres': {f'm{i}': {'dessin': ['ab', 'ba'], 'couleurs': {'a': f'#{i * 99:06x}', 'b': '#aa8844'}} for i in range(174)},
+        'cubes': [{'de': [i % 16 * 2, i // 16 * 2, 0], 'a': [i % 16 * 2 + 1.5, i // 16 * 2 + 1.5, 3], 'matiere': f'm{i}'} for i in range(174)]}
+ecrire('gros.json', gros)
+passe(176)
+verif('174 matières acceptées', retour()['etat'] == 'construit' and retour()['elements'] == 174)
+direct.C['c'] = None
+ecrire('tabouret.json', TABOURET)
+passe(3)
+
 # ce qui ne va pas est refusé, la scène ne bouge pas
 bon = {'nom': 'X', 'matieres': {'b': {'couleur': '#ffffff'}}, 'cubes': [{'de': [0, 0, 0], 'a': [1, 1, 1], 'matiere': 'b'}]}
 la = {o.name for o in bpy.data.objects}
 for i, (non, c) in enumerate([
         ('coupé', '{"nom": "X", "cub'), ('liste', []), ('sans nom', bon | {'nom': ' '}), ('code', bon | {'script': 'import os'}), ('matière', bon | {'cubes': [{'de': [0, 0, 0], 'a': [1, 1, 1], 'matiere': 'z'}]}),
         ('infini', json.dumps(bon).replace('[1, 1, 1]', '[1, 1, Infinity]')), ('trop de cubes', bon | {'cubes': bon['cubes'] * 513}), ('loin', bon | {'cubes': [{'de': [0, 0, 0], 'a': [1, 1, 9999], 'matiere': 'b'}]}),
-        ('boule énorme', bon | {'cubes': [bon['cubes'][0] | {'forme': 'boule', 'pas': 5000}]}), ('réglage', bon | {'reglages': {'clic': 'console'}}), ('couleur', bon | {'matieres': {'b': {'couleur': 'rouge'}}}),
+        ('trop de matières', bon | {'matieres': {f'm{i}': {'couleur': '#ffffff'} for i in range(513)}}), ('boule énorme', bon | {'cubes': [bon['cubes'][0] | {'forme': 'boule', 'pas': 5000}]}), ('réglage', bon | {'reglages': {'clic': 'console'}}), ('couleur', bon | {'matieres': {'b': {'couleur': 'rouge'}}}),
         ('liste en matière', bon | {'cubes': [bon['cubes'][0] | {'matiere': ['b']}]}), ('liste en réglage', bon | {'reglages': {'clic': ['rien']}}), ('catégorie', bon | {'categorie': ['Salon']}), ('profond', '[' * 100000), ('trop gros', ' ' * 1_000_001)]):
     ecrire(f'mauvais{i}.json', c)
     passe()

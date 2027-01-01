@@ -24,6 +24,8 @@ print(bpy.ops.directworld.actualiser())
 3. Blender, touche N, onglet DirectWorld, **« Relier un serveur à distance »** : recopier ces lignes, taper le mot de passe, OK.
 4. Le module cherche le dossier `plugins` tout seul et montre les zones.
 
+Refaire ce geste ne casse rien : l'accès d'avant n'est remplacé que si la nouvelle connexion marche.
+
 Le mot de passe ne passe pas par Claude. rclone le garde dans son propre fichier, seulement brouillé : ne pas partager ce fichier. FTP simple envoie le mot
 de passe en clair ; préférer SFTP quand l'hébergeur l'offre. Si l'hébergeur permet de créer un accès limité au dossier `plugins`, c'est mieux.
 

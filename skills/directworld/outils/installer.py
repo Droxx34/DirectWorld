@@ -13,6 +13,7 @@ python installer.py [--fichiers [dossier]] [--code <dossier>] [--serveur <dossie
 Sans accès : --worldedit --craftengine --minecraft 1.21.11 les range dans Téléchargements, à déposer ensuite chez l'hébergeur."""
 import argparse
 import base64
+import filecmp
 import glob
 import hashlib
 import io
@@ -29,10 +30,11 @@ import urllib.request
 import zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-PRET = os.path.join(ICI, '..', 'pret')
-SOURCE = os.path.join(ICI, '..', 'source')
+RACINE = os.path.dirname(ICI)                                     # sans « .. » : sous Windows, un chemin ne doit pas dépasser 260 caractères
+PRET = os.path.join(RACINE, 'pret')
+SOURCE = os.path.join(RACINE, 'source')
 if not os.path.isdir(SOURCE):                                     # pris directement sur GitHub : le code est à la racine du dépôt
-    SOURCE = os.path.join(ICI, '..', '..', '..')
+    SOURCE = os.path.dirname(os.path.dirname(RACINE))
 MEUBLES = {'Oraxen', 'CraftEngine', 'Nexo', 'ItemsAdder'}
 WORLDEDIT = 'worldedit', 'WorldEdit', 'https://enginehub.org/worldedit'
 CRAFTENGINE = 'craftengine', 'CraftEngine', 'https://modrinth.com/plugin/craftengine', '26.12.3'
@@ -96,7 +98,21 @@ def code(d):
     print('Code prêt dans', d)
 
 
+def ouvert():
+    """Blender est-il ouvert ? Il réécrirait ses réglages en se fermant. Ne compte pas celui qui lance ce script, faute de Python."""
+    try:
+        if os.name == 'nt':
+            pids = re.findall(r'^"[^"]*","(\d+)"', lancer('tasklist', '/FI', 'IMAGENAME eq blender.exe', '/FO', 'CSV', '/NH').stdout, re.M)
+        else:
+            pids = lancer('pgrep', '-x', '-i', 'blender').stdout.split()
+    except OSError:
+        return False
+    return any(int(p) != os.getpid() for p in pids)
+
+
 def module(programme):
+    if ouvert():
+        sys.exit('Blender est ouvert : la personne enregistre son travail et le ferme, puis recommence')
     with tempfile.TemporaryDirectory() as t:
         r = lancer(programme, '--command', 'extension', 'install-file', '--repo', 'user_default', '--enable', zip_module(t))
     print((r.stdout + r.stderr).strip()[-600:])
@@ -108,6 +124,11 @@ def module(programme):
 
 def plugin(d):
     p = os.path.join(d, 'plugins')
+    with tempfile.TemporaryDirectory() as t:
+        notre = jar(t)
+        la = os.path.join(p, os.path.basename(notre))
+        if os.path.isfile(la) and filecmp.cmp(notre, la, shallow=False):
+            return print('Déjà là :', os.path.basename(la))
     for f in glob.glob(os.path.join(p, 'DirectWorld-*.jar')):
         garde = os.path.join(d, 'directworld_ancien')
         os.makedirs(garde, exist_ok=True)
@@ -164,7 +185,7 @@ def modrinth(d, minecraft, projet, nom, secours, essayee=None, ou=None):
         m = re.search(r'Minecraft : ([\d.]+)', lancer(sys.executable, os.path.join(ICI, 'serveur.py'), d, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}).stdout)
         minecraft = m and m.group(1)
     if not minecraft:
-        sys.exit('Version du serveur inconnue : demande /version, puis ajoute --minecraft 1.21.11')
+        sys.exit('Version du serveur inconnue (jamais démarré ?) : demande laquelle la personne a choisie, puis ajoute --minecraft 1.21.11')
     q = urllib.parse.urlencode({'loaders': '["paper","spigot","bukkit"]', 'game_versions': f'["{minecraft}"]'})
     try:
         l = json.loads(lire(f'https://api.modrinth.com/v2/project/{projet}/version?{q}'))
@@ -307,7 +328,8 @@ a.add_argument('--oraxen', nargs='?', const='')
 a.add_argument('--minecraft')
 a.add_argument('--distant')
 a.add_argument('--deposer', action='store_true')
-a = a.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None)          # « -- » : lancé par Blender, faute de Python
+# après « -- » quand Blender lance ce script, faute de Python
+a = a.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [] if 'bpy' in sys.modules else None)
 if a.serveur and os.path.basename(os.path.normpath(a.serveur)) == 'plugins':
     a.serveur = os.path.dirname(os.path.normpath(a.serveur))
 if (a.plugin or a.oraxen is not None) and not a.serveur:
@@ -339,7 +361,11 @@ if a.fichiers is None and not a.code and a.blender is None and not a.plugin and 
     print('rclone    :', 'là' if rclone() else 'absent (utile seulement si le serveur est à distance)')
     if a.serveur:
         print('\nLe serveur')
-        print(lancer(sys.executable, os.path.join(ICI, 'serveur.py'), a.serveur, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}).stdout.rstrip())
+        vu = lancer(sys.executable, os.path.join(ICI, 'serveur.py'), a.serveur, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}).stdout.rstrip()
+        print(vu)
+        m = re.search(r'Minecraft : ([\d.]+)', vu)
+        if m and jeux and m.group(1) not in jeux:
+            print(f'Attention : le jeu {m.group(1)} n\'est pas sur ce PC au dossier habituel. Blender en a besoin pour ses images : la personne lance cette version une fois')
 if a.blender is not None:
     f = a.blender or next((f for v, f in bl if numero(v) >= (4, 2)), None)
     module(f) if f else sys.exit('Blender 4.2 ou plus : pas trouvé. Donne son chemin après --blender')

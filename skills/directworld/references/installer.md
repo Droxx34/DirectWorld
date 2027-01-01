@@ -15,8 +15,13 @@ But : la personne tape une phrase, tu fais le reste. Annonce les étapes en une 
 ## 2. Le tour des lieux
 
 `python outils/installer.py` (ajoute `--serveur <dossier>` si le serveur est sur ce PC). Il ne change rien, et il suffit : n'ouvre pas `server.properties`, il contient des secrets. Il dit : Blender et sa version,
-Minecraft, rclone, et pour le serveur sa version, WorldEdit et le plugin de meubles. Sans Python : regarde les mêmes choses à la main.
+Minecraft, rclone, et pour le serveur sa version, WorldEdit et le plugin de meubles. Sans Python : le même avec celui de Blender, partie 3.
 Serveur hébergé ailleurs : demande le résultat de `/version` et `/plugins`.
+
+**Pas encore de serveur ?** Sur un ordinateur : Java 21 jusqu'à Minecraft 1.21.11, Java 25 à partir de 26.1 ; un dossier à lui, dans un chemin court ; le jar de
+[Paper](https://papermc.io/downloads/paper) ; `java -Xmx4G -jar paper.jar --nogui`. Il s'arrête une première fois : la personne lit le contrat de Minecraft et met elle-même
+`eula=true` dans `eula.txt`. Elle relance, rejoint avec l'adresse `localhost`, et se donne les droits dans la console : `op <pseudo>`. Chez un hébergeur : elle choisit
+« Paper » dans son panneau. Ensuite, reprends sur la page, avec la version choisie.
 
 | Il manque | Fais |
 |---|---|
@@ -32,7 +37,9 @@ Serveur hébergé ailleurs : demande le résultat de `/version` et `/plugins`.
 `python outils/installer.py --blender`, Blender fermé. Ou dans Blender : Édition, Préférences, Obtenir des extensions, flèche en haut à
 droite, « Installer depuis le disque », le `directworld-*.zip` que fait `--fichiers`.
 
-Pas de Python sur ce PC ? Prends celui de Blender : `blender --background --python-exit-code 1 --python outils/installer.py -- <options>`.
+Pas de Python sur ce PC ? (Sous Windows, `python` peut n'être qu'un raccourci vers le Microsoft Store.) Prends celui de Blender, avec le chemin complet du programme,
+souvent `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` : `"<blender>" --background --python-exit-code 1 --python outils/installer.py -- <options>`.
+Sans option, garde le `--` : c'est le diagnostic.
 
 ## 4. Les plugins
 
@@ -66,13 +73,15 @@ Règle tout ce qui est en rouge avant de continuer : `pack.md` pour le pack.
 
 La personne a cliqué « Claude, de A à Z », donc elle est d'accord pour ce que tu installes sur son PC. Dans cet ordre, en tenant la page à jour :
 
-1. `python outils/installer.py`, ou le même avec le Python de Blender. Ni Python ni Blender : commence par Blender.
+1. `python outils/installer.py`, ou le même avec le Python de Blender (partie 3). Ni Python ni Blender : commence par Blender.
 2. Blender manque : Windows `winget install --id BlenderFoundation.Blender -e`, Mac `brew install --cask blender`. Windows peut demander une autorisation :
    la personne l'accepte. Ça échoue ou il n'y a pas winget : blender.org, elle l'installe. Puis le module, partie 3.
 3. Serveur sur ce PC : dépose comme en partie 4, et règle le dossier dans Blender (`relier.md`).
 4. Serveur à distance : rclone, puis la personne ouvre Blender et clique **« Relier un serveur à distance »**. Elle seule tape le mot de passe. Blender crée un accès
    rclone nommé `directworld`. **N'affiche ni n'ouvre jamais la configuration de rclone** (`rclone config show`, `rclone.conf`) : le mot de passe y est. N'utilise
-   aucun autre accès que tu y verrais.
+   aucun autre accès que tu y verrais. Avant de lui demander ce geste, essaie `--distant directworld` : s'il répond, un accès existe déjà. Mets `relier` à `accord`, avec le
+   dossier trouvé et les plugins vus dans `detail`, pour qu'elle reconnaisse son serveur ; elle clique « Garder cet accès », ou en règle un autre dans Blender.
+   Elle clique « C'est relié » : vérifie avec la même commande, et seulement alors écris `ok`. Sinon `probleme`, et la raison.
 5. `python outils/installer.py --distant directworld` : il trouve `plugins`, dit ce qui est là et ce qui manque, sans rien changer. Écris la liste « À déposer » et
    « À ranger » dans `depot`, avec `accord`. Un plugin de meubles privé, ou un nom de jar que tu ne reconnais pas ? Demande avant d'ajouter CraftEngine.
 6. Elle clique « Dépose-les » : `python outils/installer.py --distant directworld --minecraft <version> --deposer`. Chaque fichier est relu après l'envoi.

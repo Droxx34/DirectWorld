@@ -123,7 +123,8 @@ class Serveur:
 
 def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe):
     """Règle l'accès rclone « nom » et cherche le dossier des plugins ; rend « nom:chemin ». Le mot de passe ne passe que par rclone,
-    qui le garde brouillé dans son propre fichier ; il n'est écrit nulle part ailleurs."""
+    qui le garde brouillé dans son propre fichier ; il n'est écrit nulle part ailleurs. Essayé d'abord sous un nom provisoire : un accès
+    qui marchait n'est remplacé qu'une fois la connexion réussie."""
     exe = shutil.which(rclone or 'rclone')
     if not exe:
         raise OSError(tr("rclone est introuvable : installe-le (rclone.org), puis indique-le ici"))
@@ -138,7 +139,6 @@ def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe):
         raise
     except (OSError, subprocess.TimeoutExpired) as ex:
         t = getattr(ex, 'tout', str(ex)).lower()
-        subprocess.run([exe, 'config', 'delete', nom], capture_output=True, timeout=30, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if any(m in t for m in ('unable to authenticate', '530 ', 'login', 'not logged')):
             raise OSError(tr("Utilisateur ou mot de passe refusé par le serveur")) from None
         if 'x509' in t or 'certificate' in t:
@@ -151,18 +151,32 @@ def relier(rclone, nom, genre, hote, port, utilisateur, mot_de_passe):
 
 
 def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe):
-    s = Serveur(exe, nom + ':', '')
+    s, essai = Serveur(exe, nom + ':', ''), nom + '_essai'
     s.rclone = exe
     r = subprocess.run([exe, 'obscure', '-'], input=mot_de_passe.encode(), capture_output=True, timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode:
         raise OSError(tr("rclone n'a pas accepté le mot de passe"))
-    s._lancer('config', 'create', nom, 'sftp' if genre == 'SFTP' else 'ftp', 'host', hote, 'port', port, 'user', utilisateur,
-              'pass', r.stdout.decode().strip(), *{'SFTP': ('set_modtime', 'false'), 'FTPS': ('explicit_tls', 'true')}.get(genre, ()), '--no-obscure')
+    reglages = ('sftp' if genre == 'SFTP' else 'ftp', 'host', hote, 'port', port, 'user', utilisateur,
+                'pass', r.stdout.decode().strip(), *{'SFTP': ('set_modtime', 'false'), 'FTPS': ('explicit_tls', 'true')}.get(genre, ()), '--no-obscure')
+    try:
+        s._lancer('config', 'create', essai, *reglages)
+        vus, chemin = _plugins(s, essai)
+        s._lancer('config', 'delete', nom)                   # sinon rclone mélangerait les anciens réglages aux nouveaux
+        s._lancer('config', 'create', nom, *reglages)
+    finally:
+        s._lancer('config', 'delete', essai)
+    if chemin is None:
+        raise SansPlugins(tr("Connecté, mais aucun dossier « plugins ». Dossiers vus : ") + (', '.join(vus[:8]) or tr("aucun")))
+    return f'{nom}:{chemin}'
+
+
+def _plugins(s, nom):
+    """(dossiers vus, chemin du dossier « plugins » ou None)"""
     vite = ('--contimeout', '15s', '--timeout', '30s', '--retries', '1', '--low-level-retries', '2')
     vus = [n.rstrip('/') for n in s._lancer('lsf', '--dirs-only', *vite, nom + ':').decode('utf-8').split('\n') if n]
     if 'plugins' in vus:
-        return nom + ':plugins'
+        return vus, 'plugins'
     for d in vus[:12]:                                       # « serveur1/plugins », « home/minecraft/plugins »…
         if 'plugins/' in s._lancer('lsf', '--dirs-only', *vite, f'{nom}:{d}').decode('utf-8').split('\n'):
-            return f'{nom}:{d}/plugins'
-    raise SansPlugins(tr("Connecté, mais aucun dossier « plugins ». Dossiers vus : ") + (', '.join(vus[:8]) or tr("aucun")))
+            return vus, f'{d}/plugins'
+    return vus, None

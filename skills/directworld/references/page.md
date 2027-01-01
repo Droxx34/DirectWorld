@@ -5,6 +5,8 @@ en anglais). **Obligatoire** : crée-la avant toute question, c'est elle qui les
 
 ## La créer
 
+Dans cet ordre : les 22 fichiers, puis les capacités, puis `etat/claude`.
+
 1. Mets la page en ligne comme artefact privé. Si l'outil demande un contrat : la version actuelle.
 2. Déclare deux capacités, si ton outil d'artefact le permet : `comments` avec `{}`, et `db` avec `{"rules":[{"path":"","read":"owner","write":"owner"}]}`.
    Sans elles, la page marche quand même : ses boutons copient la phrase, et la personne te la colle.
@@ -13,12 +15,13 @@ en anglais). **Obligatoire** : crée-la avant toute question, c'est elle qui les
    N'oublie pas `pc` quand c'est vrai. Si tu reçois quand même « Occupe-toi de tout » sans atteindre son PC : écris `chat`, et explique-lui en une ligne.
 4. Donne le lien, et dis en une ligne : « Réponds sur la page, je m'occupe de la suite. » Ne repose pas ses questions ici. Puis termine ta réponse : son clic te réveille.
 
-Une seule page : si elle existe, redonne-la. Pas d'outil d'artefact ? Dis-le en une ligne, et suis `installer.md` dans la conversation.
+Une seule page par conversation : si tu l'as créée ici, redonne-la. Une page d'une autre conversation ne te réveille pas : crée-en une neuve, et dis à la
+personne de fermer l'ancienne. Pas d'outil d'artefact ? Dis-le en une ligne, et suis `installer.md` dans la conversation.
 
 ## Ce que tu reçois
 
 Des messages qui commencent par « DirectWorld, étape … » (« DirectWorld, … step »). Ils viennent des boutons, c'est la personne qui parle. Ils contiennent ses
-réponses : ne les redemande pas. « Lancer l'installation » est son accord pour installer sur son PC ; « Dépose-les » est son accord pour le serveur, avec
+réponses : ne les redemande pas. « Lancer l'installation » est son accord pour installer sur son PC ; « Je n'ai pas encore de serveur » : `installer.md`, partie 2. « Dépose-les » est son accord pour le serveur, avec
 la liste exacte qu'elle a vue, et rien d'autre.
 
 ## Ce que tu écris
@@ -30,7 +33,8 @@ Dans `etat/claude`, à chaque changement, pas seulement à la fin : c'est ce qu'
  "lignes": {"blender": {"etat": "ok", "detail": "5.3.1"}, "module": {"etat": "encours"}}}
 ```
 
-`etat` : `encours`, `ok`, `probleme` (dis quoi faire dans `detail`), et `accord` pour `depot` seulement. `detail` : quelques mots, dans sa langue. Vide `message` quand il ne sert plus :
+`etat` : `encours`, `ok`, `probleme` (dis quoi faire dans `detail`), et `accord` pour `depot` et `relier` : la page montre alors un
+bouton. Ajoute `"meubles": "Oraxen"` à côté de `mode` dès que tu sais quel plugin de meubles il y a. `detail` : quelques mots, dans sa langue. Vide `message` quand il ne sert plus :
 il reste affiché sur toutes les étapes.
 Jamais de mot de passe, d'adresse de serveur ni de chemin avec son nom d'utilisateur. `ok` seulement pour ce que tu as vu.
 

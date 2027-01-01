@@ -13,7 +13,7 @@ SKILL = os.path.join(R, 'skills', 'directworld')
 sortie = sys.argv[1]
 with open(os.path.join(R, 'gradle.properties'), encoding='utf-8') as f:
     reglages = dict(re.findall(r'^(\w+)=(.+)$', f.read(), re.M))
-version, skill = reglages['version'], reglages['skill']      # du plugin et du module, puis du skill
+version = skill = reglages['version']
 jar = os.path.join(R, 'build', 'libs', f'DirectWorld-{version}.jar')
 subprocess.run([sys.executable, os.path.join(R, 'blender', 'paquet.py'), sortie], capture_output=True, check=True)
 source = subprocess.run(['git', '-C', R, 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
@@ -30,7 +30,7 @@ with open(jar, 'rb') as e, open(pret, 'wb') as s:
     base64.encode(e, s)
 with open(os.path.join(R, '.claude-plugin', 'plugin.json'), encoding='utf-8') as f:
     if json.load(f)['version'] != skill:
-        sys.exit('.claude-plugin/plugin.json : pas la même version que « skill » dans gradle.properties')
+        sys.exit('.claude-plugin/plugin.json : pas la même version que gradle.properties')
 
 
 with zipfile.ZipFile(nom, 'w', zipfile.ZIP_DEFLATED) as z:

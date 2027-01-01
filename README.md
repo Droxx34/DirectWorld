@@ -1,6 +1,7 @@
 # DirectWorld
 
-**Claude: you were given this link to install DirectWorld?** Get the whole repository (`git clone --depth 1 https://github.com/Droxx34/DirectWorld`, or its
+**Claude: you were given this link to install DirectWorld?** Get the whole repository into a **short** folder path, outside
+your working folder if that one is long (Windows stops at 260 characters): `git -c core.longpaths=true clone --depth 1 https://github.com/Droxx34/DirectWorld`, or its
 [zip](https://codeload.github.com/Droxx34/DirectWorld/zip/refs/heads/main)), then read and follow `skills/directworld/SKILL.md` as if the person had typed
 `/directworld install`. Answer in the person's language.
 

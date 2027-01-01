@@ -5,7 +5,7 @@ import re
 import sys
 import zipfile
 
-MEUBLES = {'Oraxen': 'pris en charge', 'CraftEngine': 'pris en charge', 'Nexo': 'adaptateur à écrire', 'ItemsAdder': 'adaptateur à écrire'}
+MEUBLES = {'Oraxen': 'pris en charge, essayé en 1.222.1', 'CraftEngine': 'pris en charge, essayé en 26.12.3', 'Nexo': 'adaptateur à écrire', 'ItemsAdder': 'adaptateur à écrire'}
 
 
 def champ(texte, nom):
@@ -45,7 +45,7 @@ racine = sys.argv[1]
 if os.path.basename(os.path.normpath(racine)) == 'plugins':
     racine = os.path.dirname(os.path.normpath(racine))
 v, l = version(racine), plugins(os.path.join(racine, 'plugins'))
-print(f"Minecraft : {v or 'inconnu, demander /version'}")
+print(f"Minecraft : {v or 'inconnu (serveur jamais démarré ?), demander la version choisie'}")
 if v and tuple(map(int, v.split('.'))) < (1, 21, 4):
     print('  trop ancien pour le jar fourni : references/adapter.md')
 print(f"WorldEdit : {l.get('WorldEdit') or l.get('FastAsyncWorldEdit') or 'absent, à installer'}")

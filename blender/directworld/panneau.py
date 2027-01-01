@@ -422,6 +422,11 @@ def suivre_arrivees(z):
         if ARRIVEE['fil'].is_alive():
             return
         ARRIVEE.update(fil=None, id='')
+        if not id_:
+            l = accueillir(z) if z else ()
+            if l:
+                dire(tr("Au catalogue : {}", ', '.join(m['nom'] for m in l[:5]) + ('…' if len(l) > 5 else '')))
+            return
         a, v = scene.arrivee(ici('catalogue', id_ + '.zip')), ATTENDUS.get(id_)
         if a and v and a[0] != v['avant']:
             del ATTENDUS[id_]
@@ -432,22 +437,29 @@ def suivre_arrivees(z):
             if direct.C['dit'] == ('envoye', id_):
                 direct.repondre(ici('direct'), 'au_catalogue', nom=a[1]['nom'], id=id_, categorie=c, zone=bool(z))
         return
+    if scene.Etat.rouverte and not TRAVAIL['fil']:
+        scene.Etat.rouverte = False
+        if not serveur().souci():
+            chercher('', serveur().arrivages, ici('catalogue'))
+            return
     for k, v in list(ATTENDUS.items()):
         if t - v['debut'] > 1800:
             del ATTENDUS[k]                                    # « Actualiser » ou « Ouvrir » le prendra
         elif t >= v['tour'] and not TRAVAIL['fil']:
             v['tour'] = t + min(60, max(4, (t - v['debut']) / 4))
-            s, d = serveur(), ici('catalogue')
-
-            def fil():
-                try:
-                    s.arrivage(k, d)
-                except Exception:                              # pas encore là, ou serveur injoignable un instant
-                    pass
-
-            ARRIVEE.update(fil=threading.Thread(target=fil, daemon=True), id=k)
-            ARRIVEE['fil'].start()
+            chercher(k, serveur().arrivage, k, ici('catalogue'))
             return
+
+
+def chercher(id_, travail, *a):
+    def fil():
+        try:
+            travail(*a)
+        except Exception:                                      # pas encore là, ou serveur injoignable un instant
+            pass
+
+    ARRIVEE.update(fil=threading.Thread(target=fil, daemon=True), id=id_)
+    ARRIVEE['fil'].start()
 
 
 def suivre_direct(z):

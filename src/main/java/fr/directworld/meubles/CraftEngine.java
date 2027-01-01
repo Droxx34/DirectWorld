@@ -384,6 +384,11 @@ public final class CraftEngine implements Meubles {
     }
 
     @Override
+    public long ajouteLe(String id) {
+        return reglages(id).toFile().lastModified();
+    }
+
+    @Override
     public void ajouter(Nouveau n) throws IOException {
         attendre();
         List<Path> touches = new ArrayList<>(fichiers(n.id()));

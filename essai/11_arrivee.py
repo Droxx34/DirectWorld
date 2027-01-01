@@ -47,6 +47,10 @@ def teinte(o):
     return a[a[:, 3] > .5][:, :3].mean(0)
 
 
+from directworld import tri
+for nom, c in {'Buffet': 'Salon', 'Toilettes': 'Salle de bain', 'Table de nuit': 'Chambre', 'Tableau blanc': 'Bureau', 'Truc': tri.A_TRIER}.items():
+    verif(f'{nom} : {c}', tri.par_nom({'id': '', 'nom': nom}) == c)
+
 if CE:
     f = S + 'plugins/CraftEngine/resources/essai_menu/configuration/menu.yml'
     os.makedirs(os.path.dirname(f), exist_ok=True)
@@ -91,6 +95,13 @@ if CE:
     verif('CraftEngine : dans la catégorie « Salons » du serveur, trouvée dans une autre', 'category: essai:piece_a_vivre' in t and 'directworld:salon' not in m)
     verif('CraftEngine : « Salle de bain » créée', 'category: directworld:salledebain' in open(y + 'toilette_x.yml').read() and 'Salle de bain' in m and 'icon: directworld:toilette_x' in m)
     print(m)
+
+# arrivée pendant que Blender était fermé : le fichier .blend rouvert la demande tout seul au serveur
+if not os.environ.get('DISTANT'):
+    os.remove(panneau.ici('catalogue', 'table_x.zip'))
+    scene.Etat.zone = None
+    ok = attendre(lambda: scene.Etat.zone and 'table_x' in scene.Etat.zone.catalogue)
+    verif(f'.blend rouvert : arrivée demandée au serveur : {e.message}', ok)
 
 # « plus tard » : la recherche s'est arrêtée, « Ouvrir » la même zone le retrouve, avec le plan d'avant
 panneau.ATTENDUS.clear()

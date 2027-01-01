@@ -2,7 +2,7 @@
 
 Dossier : <dossier de travail>/direct. Claude y écrit un fichier par meuble (buffet.json). Seulement des données, jamais de code :
 
-    {"nom": "Buffet", "categorie": "Rangement", "reglages": {"clic": "coffre", "rangees": 3}, "fini": true,
+    {"nom": "Buffet", "categorie": "Salon", "reglages": {"clic": "coffre", "rangees": 3}, "fini": true,
      "matieres": {"bois": {"couleur": "#9a6a3a", "grain": 0.08}},
      "cubes": [{"de": [1, 2, 3], "a": [31, 15, 14], "matiere": "bois"}]}
 

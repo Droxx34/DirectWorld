@@ -31,6 +31,7 @@ class Etat:
     sources = None
     vignettes = {}
     arrives = {}                                               # fichiers de « catalogue » déjà vus
+    rouverte = False                                           # fichier .blend rouvert : demander au serveur ce qui est arrivé entre-temps
     relue = False                                              # zone ou modèles relus : les meubles arrivés sont à remettre
 
 
@@ -174,6 +175,7 @@ def zone(scene):
     if Etat.zone is None or Etat.chemin != f:
         try:
             Etat.zone, Etat.chemin, Etat.arrives, Etat.relue = regles.Zone(f), f, {}, True
+            Etat.rouverte = True
         except (OSError, ValueError, KeyError):
             return None
     return Etat.zone
@@ -187,6 +189,7 @@ def arrivee(chemin):
         with zipfile.ZipFile(io.BytesIO(b)) as p:
             d = json.loads(p.read('arrivee.json'))
         m = d['fiche']
+        m['categorie'] = d.get('categorie')
         return (d['quand'], m, b) if d['format'] == 1 and m['id'] + '.zip' == os.path.basename(chemin) and m['surfaces'] and m['nom'] else None
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
         return None
@@ -203,6 +206,8 @@ def arrivages(z, dossier):
             continue
         a = arrivee(os.path.join(dossier, n))
         Etat.arrives[n] = s.st_mtime_ns, s.st_size
+        if a and a[0] <= z.quand and a[1]['id'] in z.catalogue:
+            z.catalogue[a[1]['id']]['categorie'] = a[1].get('categorie')
         if a and a[0] > z.quand:
             z.catalogue[a[1]['id']] = a[1]
             if Etat.dessin:

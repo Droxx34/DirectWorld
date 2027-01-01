@@ -159,6 +159,9 @@ public interface Meubles {
     /** Vrai si ce meuble du catalogue a été ajouté par DirectWorld. */
     boolean ajoute(String id);
 
+    /** Quand DirectWorld l'a ajouté, ou refait, pour la dernière fois (date de son fichier de réglages). */
+    long ajouteLe(String id);
+
     /** Ajoute un meuble créé dans Blender, ou le remplace, puis fait relire le catalogue et refaire le pack. */
     void ajouter(Nouveau n) throws IOException;
 

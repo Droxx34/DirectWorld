@@ -216,6 +216,11 @@ public final class Oraxen implements Meubles {
     }
 
     @Override
+    public long ajouteLe(String id) {
+        return fichierObjet(id).toFile().lastModified();
+    }
+
+    @Override
     public void ajouter(Nouveau n) throws IOException {
         if (!ajoute(n.id()) && OraxenItems.exists(n.id())) {
             throw new Texte.Refus("« {} » existe déjà dans Oraxen : change son nom", n.id());

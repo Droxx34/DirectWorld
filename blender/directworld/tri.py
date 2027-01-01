@@ -17,26 +17,29 @@ from .langue import tr
 A_TRIER = "À trier"
 # trois forces : ce qu'est l'objet à coup sûr, la pièce, puis un mot vague (une chaise de cuisine va dans la cuisine)
 MOTS = {
-    "Salon": ("canape sofa couch fauteuil armchair tele tv television televiseur cheminee fireplace pouf ottoman coussin cushion|"
+    "Salon": ("canape sofa couch fauteuil armchair tele tv television televiseur cheminee fireplace pouf ottoman coussin cushion "
+              "buffet sideboard table-basse coffee-table gueridon banquette repose-pied footstool piano aquarium billard babyfoot jukebox arcade|"
               "salon living lounge sejour|chaise chair table tabouret stool banc bench coach siege seat"),
-    "Chambre": "lit bed matelas mattress chevet nightstand coiffeuse berceau crib oreiller pillow|chambre bedroom|",
+    "Chambre": "lit bed matelas mattress chevet nightstand coiffeuse berceau crib oreiller pillow table-de-nuit sommier couette blanket|chambre bedroom|",
     "Cuisine": ("four oven frigo refrigerateur fridge refrigerator evier plaque stove cooker microonde micro-onde microwave hotte casserole "
-                "pot-au-feu poele pan assiette plate grille-pain toaster cafetiere bouilloire kettle vaisselle dishwasher couteau knife|"
+                "pot-au-feu poele pan assiette plate grille-pain toaster cafetiere bouilloire kettle vaisselle dishwasher couteau knife "
+                "congelateur freezer plan-de-travail worktop marmite tasse mug cup bol bowl theiere teapot|"
                 "cuisine kitchen repas dining bar|comptoir counter bouteille bottle verre"),
-    "Salle de bain": ("wc toilette toilet douche shower baignoire bathtub lavabo bidet serviette towel urinoir urinal|"
+    "Salle de bain": ("wc toilette toilet douche shower baignoire bathtub lavabo bidet serviette towel urinoir urinal "
+                      "vasque jacuzzi robinet faucet savon soap lave-linge machine-a-laver washing-machine seche-linge|"
                       "bain bath bathroom|miroir mirror sink"),
-    "Bureau": ("ordinateur computer pc laptop clavier keyboard imprimante printer ecran monitor classeur photocopieur whiteboard|"
+    "Bureau": ("ordinateur computer pc laptop clavier keyboard imprimante printer ecran monitor classeur photocopieur whiteboard tableau-blanc pupitre scanner telephone phone|"
                "bureau desk office|dossier"),
     "Éclairage": ("lampe lamp lampadaire luminaire lustre chandelier plafonnier spot applique lanterne lantern neon ampoule bulb streetlight "
-                  "bougie candle projecteur spotlight guirlande||light lumiere"),
+                  "bougie candle projecteur spotlight guirlande lampion torche torch veilleuse||light lumiere"),
     "Rangement": ("armoire wardrobe commode dresser placard cupboard cabinet etagere shelf bibliotheque bookshelf bookcase coffre chest "
-                  "tiroir drawer casier locker caisse crate carton||box boite rack"),
+                  "tiroir drawer casier locker caisse crate carton penderie closet vestiaire malle panier basket porte-manteau coat-rack tonneau barrel||box boite rack"),
     "Extérieur": ("parasol barbecue bbq transat hamac hammock balancoire swing fontaine fountain poubelle trash bin cloture fence "
-                  "boite-aux-lettres mailbox velo bike portail tente tent|jardin garden exterieur outdoor terrasse patio rue street parking|cart"),
-    "Plantes": "plante plant fleur flower pot-de-fleur arbre tree cactus bonsai palmier palm buisson bush bouquet sapin fougere fern||vase leaf",
-    "Commerce": "caisse-enregistreuse cash-register distributeur vending atm vitrine rayon caddie|magasin shop store commerce boutique|",
+                  "boite-aux-lettres mailbox velo bike portail tente tent toboggan brouette wheelbarrow niche kennel banc-public|jardin garden exterieur outdoor terrasse patio rue street parking|cart"),
+    "Plantes": "plante plant fleur flower pot-de-fleur arbre tree cactus bonsai palmier palm buisson bush bouquet sapin fougere fern haie hedge jardiniere planter tulipe tulip||vase leaf",
+    "Commerce": "caisse-enregistreuse cash-register distributeur vending atm vitrine rayon caddie enseigne presentoir|magasin shop store commerce boutique|",
     "Décoration": ("tapis rug carpet tableau painting cadre poster affiche statue sculpture horloge clock rideau curtain trophee trophy "
-                   "figurine peluche plush drapeau flag||livre book"),
+                   "figurine peluche plush drapeau flag bibelot sablier echiquier chessboard guitare guitar||livre book"),
 }
 CATEGORIES = [*MOTS, A_TRIER]                                # en français dans les fichiers ; seul l'affichage est traduit
 EN_ANGLAIS = dict(zip(CATEGORIES, ("Living room", "Bedroom", "Kitchen", "Bathroom", "Office", "Lighting", "Storage", "Outdoor", "Plants", "Shop",
@@ -110,6 +113,8 @@ class Rangement:
         id_ = meuble['id']
         if id_ in self.choix:
             return self.choix[id_][0]
+        if meuble.get('categorie') in MOTS:                   # choisie à sa création, peut-être sur un autre PC
+            return meuble['categorie']
         if id_ not in self.noms:
             self.noms[id_] = par_nom(meuble)
         return self.noms[id_]

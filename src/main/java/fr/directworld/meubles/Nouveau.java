@@ -235,6 +235,7 @@ public record Nouveau(int format, String id, String nom, String pose, List<int[]
         JsonObject o = new JsonObject();
         o.addProperty("format", 1);
         o.addProperty("quand", quand);
+        o.addProperty("categorie", categorie == null ? null : categorie.get(0));
         o.add("fiche", new Gson().toJsonTree(new Meubles.Fiche(f.id(), f.nom(), f.dossier(), definition(), f.materiau(), f.surfaces(), f.barrieres(),
                 f.libre(), vues, f.cases())));
         Map<String, byte[]> l = pack();

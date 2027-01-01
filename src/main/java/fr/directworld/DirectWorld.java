@@ -96,6 +96,7 @@ public final class DirectWorld extends JavaPlugin {
             getLogger().info(Texte.de("Meubles : {}.", meubles.plugin()).toString());
             noms("nouveaux").forEach(n -> annonces.put(n, marque("nouveaux", n)));
             getServer().getScheduler().runTaskTimer(this, this::guetter, 60, 60);
+            getServer().getScheduler().runTaskLater(this, () -> rattraper(5), 200);
         }
     }
 
@@ -967,6 +968,28 @@ public final class DirectWorld extends JavaPlugin {
             }
             refus(qui, "« {} » refusé : {}.", id, Texte.raison(ex));
             return false;
+        }
+    }
+
+    /** Les meubles ajoutés avant la 0.10 : Blender n'en a pas été prévenu. Le plugin de meubles peut finir de démarrer après nous. */
+    private void rattraper(int essais) {
+        boolean manque = false;
+        for (String id : noms("nouveaux")) {
+            try {
+                if (Files.exists(arrivee(id)) || !meubles.ajoute(id) || fichier("nouveaux", id).toFile().lastModified() > meubles.ajouteLe(id) + 600_000) {   // dix minutes : l'heure du PC et celle du serveur diffèrent
+                    continue;   // déjà fait, ou renvoyé depuis sans « Le recevoir » : on attend ce clic
+                }
+                if (meubles.fiche(id) == null) {
+                    manque = true;
+                } else {
+                    prevenir(null, Nouveau.lire(Files.readString(fichier("nouveaux", id)), id));
+                }
+            } catch (IOException | RuntimeException ex) {
+                getLogger().warning(Texte.de("Meuble « {} » : Blender n'est pas prévenu : {}", id, ex).toString());
+            }
+        }
+        if (manque && essais > 1) {
+            getServer().getScheduler().runTaskLater(this, () -> rattraper(essais - 1), 200);
         }
     }
 

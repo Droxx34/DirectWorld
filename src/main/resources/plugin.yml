@@ -1,0 +1,21 @@
+name: DirectWorld
+version: '${version}'
+main: fr.directworld.DirectWorld
+api-version: '1.21'
+description: Furnish an area from Blender with the server's own furniture.
+depend: [WorldEdit]
+softdepend: [Oraxen, CraftEngine]
+commands:
+  directworld:
+    description: Furnish an area from Blender
+    usage: /directworld <export|place|undo|add|remove|give|list|check> [name]
+    permission: directworld.donner
+permissions:
+  directworld.admin:
+    description: Export, place, undo, add and remove furniture (region protections are not checked)
+    default: op
+    children:
+      directworld.donner: true
+  directworld.donner:
+    description: Get furniture with /directworld give, and nothing else
+    default: op

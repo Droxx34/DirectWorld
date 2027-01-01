@@ -1,0 +1,97 @@
+pc:
+  name: <gray>PC
+  material: PAPER
+  pack: {generate_model: false, model: default/cart}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      hitboxes: ["0,0,0 1.0,1.0"]
+      barriers: ["0,0,0"]
+      events:
+      - trigger: CLICK
+        type: BOTH
+        actions:
+        - message: "ORAXEN_CLIC <player>"
+coffre:
+  name: <gray>Coffre
+  material: PAPER
+  pack: {generate_model: false, model: default/cart}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      hitboxes: ["0,0,0 1.0,1.0"]
+      barriers: ["0,0,0"]
+      storage: {type: STORAGE, rows: 3, title: Coffre}
+d_partout:
+  name: "d_partout"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      limited_placing: {floor: true, wall: true, roof: true}
+      properties: {display_transform: FIXED}
+d_mur:
+  name: "d_mur"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      limited_placing: {floor: false, wall: true, roof: false}
+      properties: {display_transform: FIXED, scale: "0.7,0.7,0.7", translation: "0.1,0.2,0.05"}
+d_libre:
+  name: "d_libre"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      limited_placing: {floor: true, wall: true, roof: true}
+      properties: {display_transform: NONE}
+      rotation: "15,30,0"
+d_lustre:
+  name: "d_lustre"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      limited_placing: {floor: false, wall: false, roof: true}
+      hitboxes: ["0,0,0 1.0,2.0"]
+      properties: {display_transform: HEAD}
+cadre:
+  name: "cadre"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: ITEM_FRAME
+      limited_placing: {floor: true, wall: true, roof: true}
+grand:
+  name: "grand"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: ARMOR_STAND
+      limited_placing: {floor: true, wall: false, roof: false}
+      small: false
+      properties: {translation: "0,-0.5,0"}
+petit:
+  name: "petit"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: ARMOR_STAND
+      limited_placing: {floor: true, wall: false, roof: false}
+agrandi:
+  name: "agrandi"
+  material: PAPER
+  pack: {generate_model: false, model: default/chair}
+  mechanics:
+    furniture:
+      type: DISPLAY_ENTITY
+      barriers: ["0,0,0"]
+      properties: {display_transform: NONE, scale: "2,2,2"}

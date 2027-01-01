@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "directworld"
+version = "0.6.2"
+name = "DirectWorld"
+tagline = "Furnish an area of a Minecraft server with its own furniture"
+maintainer = "DirectWorld"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Read the game images, the areas and the plans"
+network = "Exchange files with the server"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.zip"]

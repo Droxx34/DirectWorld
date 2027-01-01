@@ -1,0 +1,14 @@
+{
+  "name": "directworld",
+  "description": "DirectWorld: furnish a Minecraft server from Blender with Claude",
+  "owner": {
+    "name": "Droxx34"
+  },
+  "plugins": [
+    {
+      "name": "directworld",
+      "source": "./",
+      "description": "Furnish a Paper Minecraft server from Blender, and add new furniture made by Claude"
+    }
+  ]
+}

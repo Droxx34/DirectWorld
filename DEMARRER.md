@@ -36,6 +36,8 @@ Ensuite, pour voir un meuble se construire sous tes yeux : ouvre Blender, touche
 
 **Pour que Claude dispose les meubles à ta place**, il faut en plus le connecteur Blender (MCP). Dis-lui : « Aide-moi à installer le connecteur Blender ». Sans lui, tu places à la souris ; la création en direct marche.
 
+**Tu as plusieurs serveurs ?** Dans Blender, en haut de l'onglet DirectWorld, le menu « Serveur » te laisse en ajouter et passer de l'un à l'autre. Chacun a besoin de son plugin DirectWorld.
+
 Le plugin et le panneau de Blender suivent ta langue, français ou anglais. Pour choisir toi-même celle du panneau : Blender, préférences, Add-ons, DirectWorld, « Langue / Language », puis redémarre Blender.
 
 ## Si tu es bloqué

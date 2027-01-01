@@ -1,4 +1,5 @@
 """Le panneau « DirectWorld », les boutons et le placement à la souris."""
+import json
 import math
 import os
 import re
@@ -8,7 +9,7 @@ import time
 import bpy
 import bpy.utils.previews
 import gpu
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, CollectionProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 from bpy_extras import view3d_utils
 from gpu_extras.batch import batch_for_shader
 from mathutils import Euler, Vector
@@ -22,62 +23,178 @@ IMAGES = None                 # petites images, données à l'interface
 VISIBLES = []                 # meubles dont l'image est demandée
 TRAVAIL = {'fil': None}       # une seule opération avec le serveur à la fois
 SALE = {'oui': True, 'relire': True}
-REFUS = {'identite': False, 'plugins': False}        # ce que « Relier » a refusé : il propose alors de l'accepter
-CLASSEUR = {'r': None}        # tri.Rangement du dossier du PC
-ATTENDUS = {}                 # meubles envoyés, pas encore au catalogue du serveur : {id: {nom, avant, debut, tour}}
-ARRIVEE = {'fil': None, 'id': ''}                    # celui que l'on cherche en ce moment
-DEMANDE = {'ids': [], 'texte': '', 'vu': 0.}        # ce que Claude est en train de ranger
+REFUS = {'identite': None, 'plugins': None, 'nom': ''}                 # le serveur pour lequel « Relier » a refusé : il propose alors de l'accepter
+CLASSEURS = {}                # {fichier: tri.Rangement}, un par serveur
+ATTENDUS = {}                 # meubles envoyés, pas encore au catalogue de leur serveur : {(id, serveur): {avant, debut, tour}}
+ARRIVEE = {'fil': None, 'cle': ('', '')}             # celui que l'on cherche en ce moment
+DEMANDE = {'ids': [], 'texte': '', 'vu': 0., 'de': ''}                # ce que Claude est en train de ranger, et pour quel serveur
+ANNONCE = {'texte': '', 'vu': 0.}
+PREMIER = 'directworld'       # le premier serveur garde l'accès rclone et le dossier de travail d'avant la 0.11.0
 
 
 # ───────────────────────────── réglages
+
+class Acces(bpy.types.PropertyGroup):
+    """Un serveur de la liste. « cle » ne change jamais : c'est le nom de son accès rclone, de son dossier, et le lien des zones ouvertes."""
+    cle: StringProperty()
+    nom: StringProperty(name=tr("Nom"))
+    distant: StringProperty(name=tr("Dossier « plugins » du serveur"), description=tr("Un dossier de ce PC (serveur local, lecteur réseau), "
+                            "ou « nom:chemin/plugins » d'un accès rclone déjà réglé"))
+    empreinte: StringProperty()                               # SHA256 de la clé du serveur, comme l'écrivent les hébergeurs
+    plugin: StringProperty()                                  # Oraxen, CraftEngine… : vu dans la dernière zone ouverte
+    jeu: StringProperty(name=tr("Jeu Minecraft"), subtype='FILE_PATH', description=tr("Le fichier .jar de la version du serveur ; vide : trouvé tout seul"))
+    pack: StringProperty(name=tr("Pack de textures"), subtype='FILE_PATH', description=tr("Le pack du serveur (.zip) ; vide : pris sur le serveur"))
+
 
 class Reglages(bpy.types.AddonPreferences):
     bl_idname = PAQUET
     langue: EnumProperty(name="Langue / Language", description=tr("La langue du panneau ; change au prochain démarrage de Blender"),
                          items=[('auto', "Auto", ''), ('fr', "Français", ''), ('en', "English", '')],
                          get=lambda s: langue.CHOIX.index(langue.choix()), set=lambda s, v: langue.choisir(langue.CHOIX[v]))
-    distant: StringProperty(name=tr("Dossier « plugins » du serveur"), description=tr("Un dossier de ce PC (serveur local, lecteur réseau), "
-                            "ou « nom:chemin/plugins » d'un accès rclone déjà réglé"))
+    serveurs: CollectionProperty(type=Acces)
+    choisi: StringProperty()                                  # la « cle » du serveur choisi
     direct: BoolProperty()                                    # le choix reste d'un démarrage à l'autre ; éteint la première fois
     confirmer: BoolProperty(name=tr("Demander avant chaque envoi"), description=tr("Quand Claude veut envoyer un meuble, Blender te le demande d'abord"),
                             update=lambda s, c: garder_reglages())
-    empreinte: StringProperty(options={'HIDDEN'})            # SHA256 de la clé du serveur, comme l'écrivent les hébergeurs
     rclone: StringProperty(name="rclone", default='rclone', description=tr("Le programme rclone, si le serveur est à distance"))
     local: StringProperty(name=tr("Dossier de travail"), default=os.path.join(os.path.expanduser('~'), 'DirectWorld'), subtype='DIR_PATH')
-    jeu: StringProperty(name=tr("Jeu Minecraft"), subtype='FILE_PATH', description=tr("Le fichier .jar de la version du serveur ; vide : trouvé tout seul"))
-    pack: StringProperty(name=tr("Pack de textures"), subtype='FILE_PATH', description=tr("Le pack du serveur (.zip) ; vide : pris sur le serveur"))
+    # Un seul serveur avant la 0.11.0, et des scripts écrivent encore ici : repris aussitôt par le serveur choisi
+    distant: StringProperty(options={'HIDDEN'}, update=lambda s, c: reprendre())
+    empreinte: StringProperty(options={'HIDDEN'})
+    jeu: StringProperty(options={'HIDDEN'}, update=lambda s, c: reprendre())
+    pack: StringProperty(options={'HIDDEN'}, update=lambda s, c: reprendre())
 
     def draw(self, context):
-        self.layout.prop(self, 'langue')
-        self.layout.prop(self, 'distant')
-        self.layout.operator('directworld.relier', icon='URL')
-        if self.empreinte:
-            self.layout.label(text=tr("Identité du serveur : {}", self.empreinte), icon='LOCKED')
+        l, a = self.layout, acces()
+        l.prop(self, 'langue')
         for n in ('rclone', 'local'):
-            self.layout.prop(self, n)
-        self.layout.label(text=tr("Vide : trouvé tout seul"))
-        for n in ('jeu', 'pack'):
-            self.layout.prop(self, n)
+            l.prop(self, n)
+        b = l.box()
+        r = b.row(align=True)
+        r.menu('DIRECTWORLD_MT_serveurs', text=a.nom if a else tr("Aucun serveur"), icon='NETWORK_DRIVE')
+        r.operator('directworld.relier', text="", icon='ADD').cle = ''
+        if a:
+            b.prop(a, 'distant')
+            if a.empreinte:
+                b.label(text=tr("Identité du serveur : {}", a.empreinte), icon='LOCKED')
+            b.label(text=tr("Vide : trouvé tout seul"))
+            for n in ('jeu', 'pack'):
+                b.prop(a, n)
 
 
 def reglages():
     return bpy.context.preferences.addons[PAQUET].preferences
 
 
-def ici(*bouts):
+# ───────────────────────────── les serveurs
+
+def acces(cle=None):
+    """Le serveur de cette clé, sinon le serveur choisi ; None s'il n'est pas dans la liste."""
+    r = reglages()
+    return next((a for a in r.serveurs if a.cle == (cle or r.choisi)), None)
+
+
+def nom_de(cle):
+    a = acces(cle) if cle else None
+    return a.nom if a else ''
+
+
+def cle_zone(s=None):
+    """Le serveur de la zone ouverte, '' sans zone. Un fichier .blend d'avant la 0.11.0 ne le dit pas : il n'y avait que le premier."""
+    e = (s or bpy.context.scene).directworld
+    return (e.serveur or PREMIER) if e.fichier else ''
+
+
+def cle_ici():
+    """Ce que montre le panneau : le serveur de la zone ouverte, sinon le serveur choisi."""
+    return cle_zone() or reglages().choisi
+
+
+def zone_du_choisi():
+    """La zone ouverte, si elle vient du serveur choisi : elle seule dit sa version de Minecraft."""
+    return scene.zone(bpy.context.scene) if cle_zone() == reglages().choisi else None
+
+
+def reprendre():
+    """Les réglages d'avant la 0.11.0 deviennent ceux du serveur choisi, ou du premier de la liste."""
+    r = reglages()
+    if r.distant:
+        a = acces() or ajouter_acces(nouvelle_cle(''), tr("Mon serveur"))
+        a.distant, r.distant = r.distant, ''
+    if acces():
+        for n in ('empreinte', 'jeu', 'pack'):
+            if getattr(r, n):
+                setattr(acces(), n, getattr(r, n))
+                setattr(r, n, '')
+
+
+def ajouter_acces(cle, nom):
+    r = reglages()
+    a = r.serveurs.add()
+    a.cle, a.nom, r.choisi = cle, nom, cle
+    return a
+
+
+def nouvelle_cle(nom):
+    """Lisible par rclone et sur le disque. Jamais de « _ » : « directworld_essai » est le nom provisoire de sources.relier."""
+    r = reglages()
+    if not r.serveurs:
+        return PREMIER
+    base = cle = f"{PREMIER}-{nouveau.identifiant(nom).replace('_', '-') or 'serveur'}"
+    n = 2
+    while any(a.cle == cle for a in r.serveurs):
+        cle, n = f'{base}-{n}', n + 1
+    return cle
+
+
+def nom_libre(nom, sauf=''):
+    """Le nom nettoyé ; une erreur s'il est vide ou déjà pris : il sert à ne pas se tromper d'endroit."""
+    nom = ' '.join(nom.split())
+    if not nom:
+        raise ValueError(tr("Donne un nom à ce serveur"))
+    if any(a.nom.casefold() == nom.casefold() and a.cle != sauf for a in reglages().serveurs):
+        raise ValueError(tr("Tu as déjà un serveur « {} »", nom))
+    return nom
+
+
+def commun(*bouts):
+    """Dans le dossier de travail, pour tous les serveurs."""
     return os.path.join(bpy.path.abspath(reglages().local), *bouts)
 
 
-def serveur():
+def ici(*bouts, de=None):
+    """Dans le dossier de travail de ce serveur ; sans « de », celui que montre le panneau."""
+    de = de or cle_ici() or PREMIER
+    return commun(*(() if de == PREMIER else ('serveurs', de[len(PREMIER) + 1:])), *bouts)
+
+
+def serveur(de=None):
+    """Pour lui parler ; sans « de », le serveur choisi."""
+    a = acces(de)
+    de = de or reglages().choisi
+    return sources.Serveur(reglages().rclone, bpy.path.abspath(a.distant) if a else '', ici(de=de))
+
+
+def classeur(de=None):
+    f = ici('categories.json', de=de)
+    if f not in CLASSEURS:
+        CLASSEURS[f] = tri.Rangement(f)
+    return CLASSEURS[f]
+
+
+def annoncer():
+    """serveurs.json : Claude y lit les noms, les accès et les dossiers. Jamais de mot de passe."""
     r = reglages()
-    return sources.Serveur(r.rclone, bpy.path.abspath(r.distant), ici())
-
-
-def classeur():
-    f = ici('categories.json')
-    if CLASSEUR['r'] is None or CLASSEUR['r'].fichier != f:
-        CLASSEUR['r'] = tri.Rangement(f)
-    return CLASSEUR['r']
+    t = json.dumps({'serveurs': [{'nom': a.nom, 'acces': a.distant, 'dossier': ici(de=a.cle), 'choisi': a.cle == r.choisi} for a in r.serveurs]}, ensure_ascii=False, indent=1)
+    if t == ANNONCE['texte'] or not r.serveurs and not os.path.exists(commun('serveurs.json')):
+        return
+    ANNONCE['texte'] = t
+    try:
+        os.makedirs(commun(), exist_ok=True)
+        with open(commun('serveurs.json'), 'w', encoding='utf-8') as w:
+            w.write(t)
+    except OSError:                                             # un simple confort pour Claude
+        pass
 
 
 def combien(n):
@@ -180,6 +297,8 @@ class Scene(bpy.types.PropertyGroup):
     nom: StringProperty(name=tr("Zone"), description=tr("Le nom donné à /directworld exporter"), search=trouver_zones, search_options={'SUGGESTION'})
     ouverte: StringProperty()
     fichier: StringProperty()
+    serveur: StringProperty()                                   # la « cle » du serveur d'où vient la zone ouverte
+    nom_serveur: StringProperty()                               # son nom, s'il n'est plus dans la liste
     coupe: IntProperty(name=tr("Couper à"), description=tr("Cache tout ce qui est au-dessus de cette hauteur"), default=1, min=1, soft_max=40,
                        update=lambda s, c: scene.couper(c.scene))
     recherche: StringProperty(name="", description=tr("Rechercher un meuble"), options={'TEXTEDIT_UPDATE'}, update=lambda s, c: setattr(s, 'page', 0))
@@ -251,7 +370,7 @@ class Nouveau(bpy.types.PropertyGroup):
 
 
 def version_serveur():
-    z = scene.Etat.zone
+    z = zone_du_choisi()
     return z.minecraft if z else None
 
 
@@ -338,7 +457,7 @@ def revenu(*_):
         if not c.fini:
             dire(tr("« {} » : construction arrêtée par Ctrl + Z", c.nom), True)
         if reglages().direct:
-            direct.repondre(ici('direct'), 'annule', nom=c.nom)
+            direct.repondre(commun('direct'), 'annule', nom=c.nom)
 
 
 @bpy.app.handlers.persistent
@@ -364,10 +483,14 @@ def battement():
     if s is None or not hasattr(s, 'directworld'):
         return .5
     try:
+        reprendre()
+        if time.monotonic() - ANNONCE['vu'] > 2:
+            ANNONCE['vu'] = time.monotonic()
+            annoncer()
         z = scene.zone(s) if s.directworld.fichier else None
         if z and scene.Etat.dessin is None and SALE['relire']:
             SALE['relire'] = False                              # fichier .blend rouvert : relire les modèles, une fois
-            jeu, pack = trouver_jeu(z.minecraft), trouver_pack(z.pack)
+            jeu, pack = trouver_jeu(z.minecraft, cle_zone(s)), trouver_pack(z.pack, cle_zone(s))
             if jeu:
                 scene.ressources(jeu, pack)
         if not deplacement_en_cours() and not Placer.actif and bpy.context.view_layer:
@@ -405,7 +528,7 @@ def battement():
 
 def accueillir(z):
     """Les meubles arrivés au serveur entrent dans le catalogue de la zone ouverte."""
-    l = scene.arrivages(z, ici('catalogue'))
+    l = scene.arrivages(z, ici('catalogue', de=cle_zone()))
     for m in l:
         if m['id'] in IMAGES:
             del IMAGES[m['id']]
@@ -417,63 +540,71 @@ def accueillir(z):
 
 def suivre_arrivees(z):
     """Après un envoi : regarde, de moins en moins souvent, si la personne a cliqué « Le recevoir ». Sans rien bloquer."""
-    t, id_ = time.monotonic(), ARRIVEE['id']
+    t, (id_, de) = time.monotonic(), ARRIVEE['cle']
     if ARRIVEE['fil']:
         if ARRIVEE['fil'].is_alive():
             return
-        ARRIVEE.update(fil=None, id='')
+        ARRIVEE.update(fil=None, cle=('', ''))
+        la = z if z and cle_zone() == de else None               # la zone ouverte vient de ce serveur-là
         if not id_:
-            l = accueillir(z) if z else ()
+            l = accueillir(la) if la else ()
             if l:
                 dire(tr("Au catalogue : {}", ', '.join(m['nom'] for m in l[:5]) + ('…' if len(l) > 5 else '')))
             return
-        a, v = scene.arrivee(ici('catalogue', id_ + '.zip')), ATTENDUS.get(id_)
+        a, v = scene.arrivee(ici('catalogue', id_ + '.zip', de=de)), ATTENDUS.get((id_, de))
         if a and v and a[0] != v['avant']:
-            del ATTENDUS[id_]
-            if z:
-                accueillir(z)
-            c = tri.affiche(classeur().categorie(a[1]))
-            dire(tr("« {} » est au catalogue, dans « {} »", a[1]['nom'], c) if z else tr("« {} » est au catalogue du serveur : ouvre une zone pour le placer", a[1]['nom']))
+            del ATTENDUS[id_, de]
+            if la:
+                accueillir(la)
+            c = tri.affiche(classeur(de).categorie(a[1]))
+            dire(tr("« {} » est au catalogue, dans « {} »", a[1]['nom'], c) if la
+                 else tr("« {} » est au catalogue de « {} » : ouvre une de ses zones pour le placer", a[1]['nom'], nom_de(de)))
             if direct.C['dit'] == ('envoye', id_):
-                direct.repondre(ici('direct'), 'au_catalogue', nom=a[1]['nom'], id=id_, categorie=c, zone=bool(z))
+                direct.repondre(commun('direct'), 'au_catalogue', nom=a[1]['nom'], id=id_, categorie=c, zone=bool(la), serveur=nom_de(de))
         return
     if scene.Etat.rouverte and not TRAVAIL['fil']:
         scene.Etat.rouverte = False
-        if not serveur().souci():
-            chercher('', serveur().arrivages, ici('catalogue'))
+        de = cle_zone()
+        if acces(de) and not serveur(de).souci():
+            chercher('', de, serveur(de).arrivages, ici('catalogue', de=de))
             return
-    for k, v in list(ATTENDUS.items()):
-        if t - v['debut'] > 1800:
-            del ATTENDUS[k]                                    # « Actualiser » ou « Ouvrir » le prendra
+    for (k, de), v in list(ATTENDUS.items()):
+        if t - v['debut'] > 1800 or not acces(de):
+            del ATTENDUS[k, de]                                # « Actualiser » ou « Ouvrir » le prendra
         elif t >= v['tour'] and not TRAVAIL['fil']:
             v['tour'] = t + min(60, max(4, (t - v['debut']) / 4))
-            chercher(k, serveur().arrivage, k, ici('catalogue'))
+            chercher(k, de, serveur(de).arrivage, k, ici('catalogue', de=de))
             return
 
 
-def chercher(id_, travail, *a):
+def chercher(id_, de, travail, *a):
     def fil():
         try:
             travail(*a)
         except Exception:                                      # pas encore là, ou serveur injoignable un instant
             pass
 
-    ARRIVEE.update(fil=threading.Thread(target=fil, daemon=True), id=id_)
+    ARRIVEE.update(fil=threading.Thread(target=fil, daemon=True), cle=(id_, de))
     ARRIVEE['fil'].start()
 
 
 def suivre_direct(z):
     """Le direct avec Claude : lit ce qui arrive, pose un élément à la fois. Rend le temps d'attente pendant une construction."""
-    d, c = ici('direct'), direct.C['c']
+    d, c = commun('direct'), direct.C['c']
     try:
         if time.monotonic() - direct.C['tour'] > 1:
             direct.C['tour'] = time.monotonic()
-            direct.ecouter(d, True, minecraft=z.minecraft if z else None, serveur=not serveur().souci())
-            envoi = direct.a_envoyer(d)
+            direct.ecouter(d, True, minecraft=version_serveur(), serveur=not serveur().souci(), nom_serveur=nom_de(reglages().choisi),
+                           serveurs=[a.nom for a in reglages().serveurs])
+            envoi, pour = direct.a_envoyer(d)
             if envoi:
-                if reglages().confirmer and c and c.fini and c.nom == envoi and c.vivant():
+                non = autre_serveur(pour)
+                if non:
+                    dire(non, True)
+                    direct.repondre(d, 'erreur', nom=envoi, raison=non)
+                elif reglages().confirmer and c and c.fini and c.nom == envoi and c.vivant():
                     direct.C['demande'] = envoi
-                    direct.repondre(d, 'attend', nom=envoi)
+                    direct.repondre(d, 'attend', nom=envoi, serveur=nom_de(reglages().choisi))
                     redessiner()
                 else:
                     envoyer_direct(envoi)
@@ -525,13 +656,21 @@ def finir_direct(c, dossier):
     redessiner()
 
 
+def autre_serveur(pour):
+    """Pourquoi le meuble de Claude ne part pas : la personne a dit oui pour un serveur, et un autre est choisi."""
+    la = nom_de(reglages().choisi)
+    if pour is None:
+        return tr("Claude n'a pas dit sur quel serveur l'envoyer : {}", ', '.join(a.nom for a in reglages().serveurs)) if len(reglages().serveurs) > 1 else ''
+    return '' if pour.casefold() == la.casefold() else tr("Claude veut l'envoyer sur « {} », mais « {} » est choisi en haut du panneau", pour, la)
+
+
 def envoyer_direct(nom):
-    c, d, direct.C['demande'] = direct.C['c'], ici('direct'), ''
+    c, d, direct.C['demande'] = direct.C['c'], commun('direct'), ''
     non = tr("« {} » n'est pas le meuble construit en direct", nom) if not c or not c.fini or c.nom != nom or not c.vivant() \
         else tr("Un envoi est déjà en cours") if TRAVAIL['fil'] else ''
     if not non:
         try:
-            envoyer_neuf(bpy.context, c.objets(), lambda m: direct.repondre(d, 'envoye', nom=nom, id=m['id']),
+            envoyer_neuf(bpy.context, c.objets(), lambda m, la: direct.repondre(d, 'envoye', nom=nom, id=m['id'], serveur=la),
                          lambda t: direct.repondre(d, 'erreur', nom=nom, raison=t))
         except (ValueError, OSError) as ex:
             non = str(ex)
@@ -550,18 +689,20 @@ def poser_image(id_, a):
     p.image_pixels_float = a.ravel()
 
 
-def trouver_jeu(version):
-    f = bpy.path.abspath(reglages().jeu)
-    return f if f and os.path.isfile(f) else jeux.jar_du_jeu(version)
+def choisi_a_la_main(champ, de):
+    a = acces(de)
+    f = bpy.path.abspath(getattr(a, champ)) if a else ''
+    return f if f and os.path.isfile(f) else None
 
 
-def trouver_pack(du_serveur):
+def trouver_jeu(version, de=None):
+    return choisi_a_la_main('jeu', de) or jeux.jar_du_jeu(version)
+
+
+def trouver_pack(du_serveur, de=None):
     """Le pack choisi dans les préférences, sinon celui déjà pris sur le serveur, sinon None."""
-    f = bpy.path.abspath(reglages().pack)
-    if f and os.path.isfile(f):
-        return f
-    f = ici('pack', os.path.basename(du_serveur)) if du_serveur else ''
-    return f if os.path.isfile(f) else None
+    f = ici('pack', os.path.basename(du_serveur), de=de) if du_serveur else ''
+    return choisi_a_la_main('pack', de) or (f if os.path.isfile(f) else None)
 
 
 # ───────────────────────────── zone
@@ -571,18 +712,20 @@ class Actualiser(bpy.types.Operator):
     bl_idname, bl_label = 'directworld.actualiser', tr("Actualiser")
 
     def execute(self, context):
-        s = serveur()
+        s, de = serveur(), reglages().choisi
         if s.souci():
             dire(s.souci(), True)
             return {'CANCELLED'}
 
         def fini(r):
-            reglages().empreinte, l = r
+            empreinte, l = r
+            if acces(de):
+                acces(de).empreinte = empreinte
             NOMS[:] = l
             e = bpy.context.scene.directworld
             if len(l) == 1 and not e.nom:
                 e.nom = l[0]
-            z = scene.zone(bpy.context.scene)
+            z = zone_du_choisi()
             neufs = accueillir(z) if z else ()
             if neufs:
                 dire(tr("Au catalogue : {}", ', '.join(m['nom'] for m in neufs)))
@@ -590,7 +733,7 @@ class Actualiser(bpy.types.Operator):
             dire((tr("1 zone trouvée : ") + l[0] if len(l) == 1 else tr("{} zones : choisis-en une dans la case", len(l)))
                  if l else tr("Aucune zone : en jeu, /directworld exporter <nom>"))
 
-        la = ici('catalogue')
+        la = ici('catalogue', de=de)
 
         def travail():
             try:
@@ -599,7 +742,7 @@ class Actualiser(bpy.types.Operator):
                 s.arrivages(la)
                 return e, l
             except sources.AutreServeur:
-                REFUS['identite'] = True
+                REFUS['identite'] = de
                 raise
 
         en_fond(tr("Lecture du serveur…"), travail, fini)
@@ -607,57 +750,175 @@ class Actualiser(bpy.types.Operator):
 
 
 class Relier(bpy.types.Operator):
-    """Donne à Blender l'accès aux fichiers d'un serveur hébergé ailleurs (SFTP ou FTP), avec rclone"""
-    bl_idname, bl_label = 'directworld.relier', tr("Relier un serveur à distance")
+    """Donne à Blender l'accès aux fichiers d'un serveur : un dossier de ce PC, ou un hébergeur (SFTP ou FTP) avec rclone"""
+    bl_idname, bl_label = 'directworld.relier', tr("Ajouter un serveur")
     bl_options = {'INTERNAL'}                                  # rien dans le journal de Blender : il y a un mot de passe
+    cle: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})       # vide : un nouveau serveur
+    nom: StringProperty(name=tr("Nom"), description=tr("Le nom que tu lui donnes ici ; il est écrit sur les boutons d'envoi"), options={'SKIP_SAVE'})
+    lieu: EnumProperty(name=tr("Où il est"), items=[('LOIN', tr("À distance"), tr("Chez un hébergeur")), ('PC', tr("Sur ce PC"), tr("Un dossier de ce PC, ou un lecteur réseau"))])
+    dossier: StringProperty(name=tr("Dossier"), description=tr("Le dossier du serveur, ou son dossier « plugins » : colle son chemin"))
     genre: EnumProperty(name=tr("Type"), items=[('SFTP', "SFTP", tr("Le plus courant")), ('FTP', "FTP", tr("Sans protection : le mot de passe passe en clair")), ('FTPS', "FTPS", tr("FTP protégé"))])
     hote: StringProperty(name=tr("Adresse"), description=tr("Telle que l'hébergeur l'écrit ; « adresse:port » marche aussi"))
     port: IntProperty(name=tr("Port"), default=22, min=1, max=65535)
     utilisateur: StringProperty(name=tr("Utilisateur"))
     mot_de_passe: StringProperty(name=tr("Mot de passe"), subtype='PASSWORD', options={'SKIP_SAVE'})
-    remplacer: BoolProperty(name=tr("Remplacer l'accès d'avant quand même"), options={'SKIP_SAVE'},
-                            description=tr("Le chemin du dossier « plugins » sera à écrire à la main"))
+    remplacer: BoolProperty(name=tr("Le relier quand même"), options={'SKIP_SAVE'},
+                            description=tr("Le chemin du dossier « plugins » sera à écrire à la main, dans les préférences du module"))
     nouvelle: BoolProperty(name=tr("Accepter la nouvelle identité du serveur"), options={'SKIP_SAVE'},
                            description=tr("Seulement si ton hébergeur a réinstallé ou déplacé ton serveur"))
 
+    @classmethod
+    def poll(cls, context):
+        return not TRAVAIL['fil']
+
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=420)
+        a = acces(self.cle) if self.cle else None
+        if a:
+            self.nom, self.lieu = a.nom, 'LOIN' if not a.distant or sources.a_distance(a.distant) else 'PC'
+            self.dossier = a.distant if self.lieu == 'PC' else ''
+        else:                                                   # après un échec, le nom déjà écrit revient
+            self.nom = REFUS['nom'] or ('' if reglages().serveurs else tr("Mon serveur"))
+        return context.window_manager.invoke_props_dialog(self, width=420, title=tr("Relier « {} » à nouveau", a.nom) if a else tr("Ajouter un serveur"))
 
     def draw(self, context):
         c = self.layout.column()
         c.use_property_split, c.use_property_decorate = True, False
+        c.prop(self, 'nom')
+        c.row().prop(self, 'lieu', expand=True)
+        if self.lieu == 'PC':
+            c.prop(self, 'dossier')
+            return
         c.label(text=tr("Ces lignes sont chez ton hébergeur, page SFTP ou FTP"))
         c.row().prop(self, 'genre', expand=True)
         for n in ('hote', 'port', 'utilisateur', 'mot_de_passe'):
             c.prop(self, n)
-        if REFUS['identite'] and self.genre == 'SFTP':
+        if self.cle and REFUS['identite'] == self.cle and self.genre == 'SFTP':
             c.prop(self, 'nouvelle')
-        if REFUS['plugins']:
+        if REFUS['plugins'] == self.cle:
             c.prop(self, 'remplacer')
 
     def execute(self, context):
-        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, self.mot_de_passe)
-        nouvelle, garder = self.nouvelle and REFUS['identite'], bool(re.match('directworld:.', reglages().distant)) and not (self.remplacer and REFUS['plugins'])
-        self.mot_de_passe = ''
+        mot, self.mot_de_passe = self.mot_de_passe, ''
+        if self.cle and not acces(self.cle):
+            return {'CANCELLED'}
+        try:
+            nom = nom_libre(self.nom or (nom_de(self.cle) if self.cle else '' if reglages().serveurs else tr("Mon serveur")), self.cle)
+            dossier = sources.dossier_plugins(self.dossier) if self.lieu == 'PC' else ''
+        except (ValueError, OSError) as ex:
+            dire(str(ex), True)
+            return {'CANCELLED'}
+        demande, cle = self.cle, self.cle or nouvelle_cle(nom)
+
+        def fini(d):
+            a = acces(cle) if demande else ajouter_acces(cle, nom)
+            if demande and not sources.a_distance(d[0]):
+                serveur(cle).oublier(cle)                       # il est sur ce PC, maintenant : son ancien accès ne sert plus
+            a.nom, a.distant, a.empreinte, REFUS['nom'] = nom, d[0], d[1], ''
+            choisir_acces(cle)
+            garder_reglages()
+            if len(d) > 2:
+                dire(d[2], True)
+            else:
+                bpy.ops.directworld.actualiser()
+
+        if self.lieu == 'PC':
+            fini((dossier, ''))
+            return {'FINISHED'}
+        r, a = reglages().rclone, (self.genre, self.hote, self.port, self.utilisateur, mot)
+        nouvelle, garder = self.nouvelle and REFUS['identite'] == cle, not (self.remplacer and REFUS['plugins'] == demande)
 
         def travail():
             try:
-                d = sources.relier(r, 'directworld', *a, nouvelle, garder)
+                d = sources.relier(r, cle, *a, nouvelle, garder)
             except sources.AutreServeur:
-                REFUS['identite'] = True
+                REFUS['identite'] = cle
                 raise
-            except sources.SansPlugins:
-                REFUS['plugins'] = garder
-                raise
-            REFUS.update(identite=False, plugins=False)
+            except sources.SansPlugins as ex:
+                if garder:
+                    REFUS['plugins'] = demande
+                    raise
+                d = cle + ':', '', str(ex)
+            REFUS.update(identite=None, plugins=None)
             return d
 
-        def fini(d):
-            reglages().distant, reglages().empreinte = d
-            garder_reglages()
-            bpy.ops.directworld.actualiser()
+        en_fond(tr("Connexion au serveur…"), travail, fini, lambda _: REFUS.update(nom='' if demande else nom))
+        return {'FINISHED'}
 
-        en_fond(tr("Connexion au serveur…"), travail, fini)
+
+def choisir_acces(cle):
+    reglages().choisi = cle
+    NOMS.clear()
+    e = bpy.context.scene.directworld
+    e.nom = e.ouverte if cle_zone() == cle else ''
+    NEUF['sale'] = True                                         # la version de Minecraft n'est plus la même
+
+
+class ChoisirServeur(bpy.types.Operator):
+    """Travailler avec ce serveur. La zone ouverte reste liée au sien"""
+    bl_idname, bl_label, bl_options = 'directworld.choisir_serveur', tr("Serveur"), {'INTERNAL'}
+    cle: StringProperty()
+
+    @classmethod
+    def poll(cls, context):
+        return not TRAVAIL['fil']
+
+    def execute(self, context):
+        if not acces(self.cle):
+            return {'CANCELLED'}
+        choisir_acces(self.cle)
+        garder_reglages()
+        bpy.ops.directworld.actualiser()
+        return {'FINISHED'}
+
+
+class RenommerServeur(bpy.types.Operator):
+    """Change le nom du serveur choisi, seulement ici"""
+    bl_idname, bl_label, bl_options = 'directworld.renommer_serveur', tr("Renommer"), {'INTERNAL'}
+    nom: StringProperty(name=tr("Nom"))
+
+    @classmethod
+    def poll(cls, context):
+        return acces() is not None
+
+    def invoke(self, context, event):
+        self.nom = acces().nom
+        return context.window_manager.invoke_props_dialog(self, width=300)
+
+    def execute(self, context):
+        try:
+            acces().nom = nom_libre(self.nom, acces().cle)
+        except ValueError as ex:
+            dire(str(ex), True)
+            return {'CANCELLED'}
+        garder_reglages()
+        redessiner()
+        return {'FINISHED'}
+
+
+class RetirerServeur(bpy.types.Operator):
+    """Enlève le serveur choisi de la liste, et son accès de ce PC. Rien ne change sur le serveur"""
+    bl_idname, bl_label, bl_options = 'directworld.retirer_serveur', tr("Retirer de la liste"), {'INTERNAL'}
+
+    @classmethod
+    def poll(cls, context):
+        return acces() is not None and not TRAVAIL['fil']
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event, title=tr("Retirer « {} » de la liste ?", acces().nom),
+                                                     message=tr("Son accès est effacé de ce PC. Rien n'est supprimé sur le serveur."))
+
+    def execute(self, context):
+        r, a = reglages(), acces()
+        cle, nom, s = a.cle, a.nom, serveur()
+        try:
+            s.oublier(cle)
+        except OSError as ex:
+            dire(str(ex), True)
+            return {'CANCELLED'}
+        r.serveurs.remove(next(i for i, b in enumerate(r.serveurs) if b.cle == cle))
+        choisir_acces(r.serveurs[0].cle if r.serveurs else '')
+        garder_reglages()
+        dire(tr("« {} » n'est plus dans ta liste", nom))
         return {'FINISHED'}
 
 
@@ -676,11 +937,11 @@ class Ouvrir(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
-        s, nom = serveur(), context.scene.directworld.nom.strip().lower()
+        s, de, nom = serveur(), reglages().choisi, context.scene.directworld.nom.strip().lower()
         if s.souci() or not re.fullmatch(r'[\w-]+', nom):
             dire(s.souci() or tr("Nom de zone incorrect"), True)
             return {'CANCELLED'}
-        a_nous = bpy.path.abspath(reglages().pack)
+        a_nous = acces().pack
 
         def travail():
             if nom + '.json.gz' not in s.liste('zones'):
@@ -700,25 +961,29 @@ class Ouvrir(bpy.types.Operator):
                     souci = tr(" · pack de textures introuvable sur le serveur : indique-le dans les préférences")
             return zone, plan, souci
 
-        base = ici()
+        base = ici(de=de)
         ici_ = lambda *b: os.path.join(base, *b)                # noqa: E731  (hors du fil principal, pas de bpy)
-        en_fond(tr("Ouverture de « {} »…", nom), travail, lambda r: montrer_zone(bpy.context, nom, *r))
+        en_fond(tr("Ouverture de « {} »…", nom), travail, lambda r: montrer_zone(bpy.context, nom, *r, de=de))
         return {'FINISHED'}
 
 
-def montrer_zone(context, nom, chemin, plan, souci=''):
-    e, d = context.scene.directworld, regles.lire_entete(chemin)
-    jeu = trouver_jeu(d['minecraft'])
+def montrer_zone(context, nom, chemin, plan, souci='', de=None):
+    e, d, de = context.scene.directworld, regles.lire_entete(chemin), de or reglages().choisi
+    jeu = trouver_jeu(d['minecraft'], de)
     if jeu is None:
         la = ', '.join(jeux.versions()[:4])
         raise ValueError(tr("Le jeu Minecraft {} est introuvable sur ce PC", d['minecraft']) + (tr(" (trouvé : {})", la) if la else "")
                          + tr(" : lance cette version une fois, ou indique son fichier .jar dans les préférences"))
-    if scene.ressources(jeu, trouver_pack(d.get('pack'))):
+    if e.fichier and cle_zone(context.scene) != de:
+        scene.Etat.sources = None                               # deux serveurs peuvent avoir un meuble du même nom : tout relire
+    if scene.ressources(jeu, trouver_pack(d.get('pack'), de)):
         IMAGES.clear()
     z = scene.ouvrir_zone(chemin)
-    accueillir(z)
     e.nom = e.ouverte = nom
-    e.fichier = chemin
+    e.fichier, e.serveur, e.nom_serveur = chemin, de, nom_de(de)
+    if acces(de):
+        acces(de).plugin = z.source or ''
+    accueillir(z)
     texte = tr("Zone ouverte")
     if plan:
         with open(plan, encoding='utf-8') as f:
@@ -865,19 +1130,19 @@ class Trier(bpy.types.Operator):
         finally:
             if context.window:
                 context.window.cursor_set('DEFAULT')
-        DEMANDE['ids'] = [m['id'] for m in l]
+        DEMANDE.update(ids=[m['id'] for m in l], de=cle_zone())
         context.window_manager.clipboard = DEMANDE['texte']
         dire(tr("La demande est copiée : colle-la à ton Claude relié à Blender. Rien n'est dépensé avant"))
         return {'FINISHED'}
 
 
 def lire_reponse():
-    f = ici('tri', 'reponse.json')
+    f = ici('tri', 'reponse.json', de=DEMANDE['de'])
     if not os.path.isfile(f) or time.time() - os.path.getmtime(f) < .5:        # le temps de finir l'écriture
         return
     try:
         with open(f, encoding='utf-8-sig') as r:
-            ok, reste = classeur().reponse(r.read(), DEMANDE['ids'])
+            ok, reste = classeur(DEMANDE['de']).reponse(r.read(), DEMANDE['ids'])
         dire(tr("Claude a rangé {}", combien(ok)) + (tr(", {} encore à trier", reste) if reste else ""))
         DEMANDE['ids'] = []
     except (OSError, ValueError) as ex:
@@ -1081,7 +1346,11 @@ class Envoyer(bpy.types.Operator):
         return scene.zone(context.scene) is not None and not TRAVAIL['fil']
 
     def execute(self, context):
-        z, s, nom = scene.zone(context.scene), serveur(), context.scene.directworld.ouverte
+        z, de, nom = scene.zone(context.scene), cle_zone(context.scene), context.scene.directworld.ouverte
+        if not acces(de):
+            dire(tr("Le serveur de cette pièce n'est plus dans ta liste"), True)
+            return {'CANCELLED'}
+        s, la = serveur(de), nom_de(de)
         for o in scene.meubles():
             scene.ranger(o, z)
         # un meuble mal placé part quand même : le serveur le saute et le dit ; un meuble disparu ferait refuser le plan
@@ -1089,7 +1358,7 @@ class Envoyer(bpy.types.Operator):
         if s.souci() or len(bons) > regles.MAX_MEUBLES:
             dire(s.souci() or tr("{} meubles : {} au plus par zone", len(bons), regles.MAX_MEUBLES), True)
             return {'CANCELLED'}
-        f = ici('plans', nom + '.json')
+        f = ici('plans', nom + '.json', de=de)
         try:
             os.makedirs(os.path.dirname(f), exist_ok=True)
             with open(f, 'w', encoding='utf-8', newline='') as w:
@@ -1097,7 +1366,7 @@ class Envoyer(bpy.types.Operator):
         except OSError as ex:
             dire(str(ex), True)
             return {'CANCELLED'}
-        en_fond(tr("Envoi…"), lambda: s.envoyer(f, f'DirectWorld/plans/{nom}.json'), lambda _: dire(tr("{} : envoi réussi", combien(len(bons)))))
+        en_fond(tr("Envoi…"), lambda: s.envoyer(f, f'DirectWorld/plans/{nom}.json'), lambda _: dire(tr("{} : envoi réussi sur « {} »", combien(len(bons)), la)))
         return {'FINISHED'}
 
 
@@ -1134,20 +1403,21 @@ class EnvoyerNeuf(bpy.types.Operator):
         return {'FINISHED'}
 
 
-def envoyer_neuf(context, l, fait=lambda m: None, rate=lambda non: None):
-    s, z, e = serveur(), scene.zone(context.scene), nouveau.chef(l, context).directworld_neuf
+def envoyer_neuf(context, l, fait=lambda m, la: None, rate=lambda non: None):
+    s, de, z, e = serveur(), reglages().choisi, zone_du_choisi(), nouveau.chef(l, context).directworld_neuf
     NEUF['mesure'] = nouveau.Mesure(context, l, e.avant)          # la taille automatique en dépend
     if s.souci():
         raise ValueError(s.souci())
     m, _ = nouveau.construire(context, l, e, e.taille(), z.minecraft if z else None)
-    f = nouveau.ecrire(m, ici())
-    avant = (scene.arrivee(ici('catalogue', m['id'] + '.zip')) or (0,))[0]
-    classeur().corriger(m['id'], nouveau.CATEGORIES[int(e.categorie[1:])])
+    la = nom_de(de)
+    f = nouveau.ecrire(m, ici(de=de))
+    avant = (scene.arrivee(ici('catalogue', m['id'] + '.zip', de=de)) or (0,))[0]
+    classeur(de).corriger(m['id'], nouveau.CATEGORIES[int(e.categorie[1:])])
 
     def fini(_):
-        ATTENDUS[m['id']] = dict(avant=avant, debut=time.monotonic(), tour=time.monotonic() + 4)
-        dire(tr("« {} » est parti. En jeu, clique « Le recevoir » dans le tchat", m['nom']))
-        fait(m)
+        ATTENDUS[m['id'], de] = dict(avant=avant, debut=time.monotonic(), tour=time.monotonic() + 4)
+        dire(tr("« {} » est parti sur « {} ». En jeu, clique « Le recevoir » dans le tchat", m['nom'], la))
+        fait(m, la)
 
     en_fond(tr("Envoi…"), lambda: s.envoyer(f, f"DirectWorld/nouveaux/{m['id']}.json"), fini, rate)
 
@@ -1163,7 +1433,7 @@ class Direct(bpy.types.Operator):
         garder_reglages()
         direct.oublier()
         try:
-            direct.ecouter(ici('direct'), False)
+            direct.ecouter(commun('direct'), False)
         except OSError as ex:
             dire(str(ex), True)
         return {'FINISHED'}
@@ -1179,7 +1449,7 @@ class DirectGeste(bpy.types.Operator):
         if self.quoi == 'envoyer' and direct.C['c']:
             envoyer_direct(direct.C['c'].nom)
         elif self.quoi == 'refuser':
-            direct.repondre(ici('direct'), 'pas_envoye', nom=direct.C['demande'])
+            direct.repondre(commun('direct'), 'pas_envoye', nom=direct.C['demande'])
             direct.C['demande'] = ''
         elif self.quoi == 'vite':
             direct.C.update(vite=True, pause=False)
@@ -1212,6 +1482,11 @@ def lignes(l, texte, context, icone='NONE'):
     l.label(text=ligne, icon=icone)
 
 
+def sur_le_choisi():
+    a = acces()
+    return tr("Envoyer sur « {} »", a.nom) if a else tr("Envoyer en jeu")
+
+
 def message(l, context):
     e = context.scene.directworld
     if e.message:
@@ -1220,8 +1495,36 @@ def message(l, context):
         lignes(c, e.message, context, 'ERROR' if e.souci else 'INFO')
 
 
+class MenuServeurs(bpy.types.Menu):
+    bl_idname, bl_label = 'DIRECTWORLD_MT_serveurs', tr("Serveur")
+
+    def draw(self, context):
+        l, r = self.layout, reglages()
+        l.operator_context = 'INVOKE_DEFAULT'
+        for a in r.serveurs:
+            l.operator('directworld.choisir_serveur', text=f'{a.nom}  ·  {a.plugin}' if a.plugin else a.nom,
+                       icon='CHECKMARK' if a.cle == r.choisi else 'BLANK1').cle = a.cle
+        l.separator()
+        l.operator('directworld.relier', text=tr("Ajouter un serveur…"), icon='ADD').cle = ''
+        if acces():
+            l.operator('directworld.relier', text=tr("Changer son accès…"), icon='URL').cle = r.choisi
+            l.operator('directworld.renommer_serveur', text=tr("Renommer…"), icon='GREASEPENCIL')
+            l.operator('directworld.retirer_serveur', text=tr("Retirer de la liste…"), icon='X')
+
+
+class PanneauServeur(Base, bpy.types.Panel):
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_serveur', tr("Serveur"), 0
+
+    def draw(self, context):
+        l, a = self.layout, acces()
+        if a:
+            l.menu('DIRECTWORLD_MT_serveurs', text=a.nom, icon='NETWORK_DRIVE')
+        else:
+            l.operator('directworld.relier', text=tr("Ajouter un serveur…"), icon='ADD').cle = ''
+
+
 class PanneauZone(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_zone', tr("Zone"), 1
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_zone', tr("Zone"), 2
 
     def draw(self, context):
         l, e = self.layout, context.scene.directworld
@@ -1233,15 +1536,16 @@ class PanneauZone(Base, bpy.types.Panel):
         if z:
             l.label(text=tr("{} × {} × {} blocs · Paper {} · {}", z.taille[0], z.taille[2], z.taille[1], z.minecraft, z.source or tr("sans meubles")))
             l.prop(e, 'coupe', slider=True)
-        if not reglages().distant:
-            lignes(l, tr("Serveur sur ce PC : indique son dossier « plugins » dans les préférences du module"), context, 'INFO')
-            l.operator('directworld.relier', icon='URL')
+            if acces(cle_zone()) != acces():
+                c = l.column(align=True)
+                c.alert = True
+                lignes(c, tr("Cette pièce vient de « {} »", nom_de(cle_zone()) or e.nom_serveur or '?'), context, 'ERROR')
         if z or not reglages().direct:                          # sinon la carte « En direct », juste au-dessus, le dit déjà
             message(l, context)
 
 
 class PanneauCatalogue(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_catalogue', tr("Catalogue du serveur"), 2
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_catalogue', tr("Catalogue du serveur"), 3
 
     def draw(self, context):
         l, e, z = self.layout, context.scene.directworld, scene.zone(context.scene)
@@ -1296,7 +1600,7 @@ class PanneauCatalogue(Ouvert, bpy.types.Panel):
 
 
 class PanneauMeuble(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_meuble', tr("Meuble choisi"), 3
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_meuble', tr("Meuble choisi"), 4
 
     @classmethod
     def poll(cls, context):
@@ -1323,7 +1627,7 @@ class PanneauMeuble(Base, bpy.types.Panel):
 
 
 class PanneauRangement(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_rangement', tr("Rangement"), 4
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_rangement', tr("Rangement"), 5
 
     def draw(self, context):
         l, z, r = self.layout, scene.zone(context.scene), classeur()
@@ -1348,7 +1652,7 @@ class PanneauRangement(Ouvert, bpy.types.Panel):
 
 
 class PanneauEnvoi(Ouvert, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_envoi', tr("Envoyer en jeu"), 5
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_envoi', tr("Envoyer en jeu"), 6
 
     def draw(self, context):
         l, e, tous = self.layout, context.scene.directworld, scene.problemes(scene.zone(context.scene))
@@ -1359,8 +1663,12 @@ class PanneauEnvoi(Ouvert, bpy.types.Panel):
             c.operator('directworld.montrer', text=tr("{} : {}", o.name, n), icon='RESTRICT_SELECT_OFF').nom = o.name
         r = l.row()
         r.scale_y = 1.3
-        r.operator('directworld.envoyer')
-        l.label(text=tr("Puis en jeu :"))
+        la = nom_de(cle_zone())
+        if not la:
+            lignes(l, tr("Le serveur de cette pièce n'est plus dans ta liste"), context, 'ERROR')
+            return
+        r.operator('directworld.envoyer', text=tr("Envoyer sur « {} »", la))
+        l.label(text=tr("Puis en jeu, sur « {} » :", la))
         c = l.column(align=True)
         for a in tr("poser"), tr("annuler"):
             t = f"/directworld {a} {e.ouverte}"
@@ -1377,7 +1685,7 @@ def champ(l, nom):
 
 
 class PanneauDirect(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_direct', tr("En direct avec Claude"), 0
+    bl_idname, bl_label, bl_order = 'DIRECTWORLD_PT_direct', tr("En direct avec Claude"), 1
 
     def draw(self, context):
         l, c, oui = self.layout, direct.C['c'], reglages().direct
@@ -1409,7 +1717,7 @@ class PanneauDirect(Base, bpy.types.Panel):
             lignes(k, tr("Claude veut l'envoyer en jeu. D'accord ?") if demande else tr("Une retouche ? Dis-la à Claude."), context, 'QUESTION' if demande else 'BLANK1')
             r = l.row(align=True)
             r.scale_y, r.enabled = 1.3, not TRAVAIL['fil']
-            r.operator('directworld.direct_geste', text=tr("Envoyer") if demande else tr("Envoyer en jeu"), icon='EXPORT').quoi = 'envoyer'
+            r.operator('directworld.direct_geste', text=sur_le_choisi(), icon='EXPORT').quoi = 'envoyer'
             if demande:
                 r.operator('directworld.direct_geste', text=tr("Refuser"), icon='X').quoi = 'refuser'
         l.prop(reglages(), 'confirmer')
@@ -1417,7 +1725,7 @@ class PanneauDirect(Base, bpy.types.Panel):
 
 
 class PanneauNouveau(Base, bpy.types.Panel):
-    bl_idname, bl_label, bl_options, bl_order = 'DIRECTWORLD_PT_nouveau', tr("Nouveau meuble"), {'DEFAULT_CLOSED'}, 6
+    bl_idname, bl_label, bl_options, bl_order = 'DIRECTWORLD_PT_nouveau', tr("Nouveau meuble"), {'DEFAULT_CLOSED'}, 7
 
     def draw(self, context):
         NEUF['vue'] = time.monotonic()
@@ -1456,7 +1764,7 @@ class PanneauNouveau(Base, bpy.types.Panel):
             l.label(text=tr("Mesure…"))
             return
         c = l.column(align=True)
-        tout = verifs(e, scene.zone(context.scene))
+        tout = verifs(e, zone_du_choisi())
         for t, genre in tout:
             q = c.column(align=True)
             q.alert = genre != 'ok'
@@ -1464,7 +1772,7 @@ class PanneauNouveau(Base, bpy.types.Panel):
         r = l.row()
         r.scale_y = 1.3
         r.enabled = all(g != 'non' for _, g in tout)
-        r.operator('directworld.envoyer_neuf')
+        r.operator('directworld.envoyer_neuf', text=sur_le_choisi())
         message(l, context)
         id_ = nouveau.identifiant(e.nom)
         if id_:
@@ -1476,8 +1784,8 @@ class PanneauNouveau(Base, bpy.types.Panel):
             lignes(l.column(align=True), tr("Le pack se refait : les joueurs connectés le reçoivent à nouveau."), context)
 
 
-CLASSES = (Reglages, Scene, Meuble, Nouveau, Avant, EnvoyerNeuf, Direct, DirectGeste, Actualiser, Relier, Ouvrir, Page, Filtrer, Choisir, Trier, ArreterTri, Placer, Tourner, Supprimer, Montrer, Copier, Envoyer,
-           PanneauZone, PanneauCatalogue, PanneauMeuble, PanneauRangement, PanneauEnvoi, PanneauDirect, PanneauNouveau)
+CLASSES = (Acces, Reglages, Scene, Meuble, Nouveau, Avant, EnvoyerNeuf, Direct, DirectGeste, Actualiser, Relier, ChoisirServeur, RenommerServeur, RetirerServeur, Ouvrir, Page, Filtrer, Choisir, Trier, ArreterTri, Placer, Tourner, Supprimer, Montrer, Copier, Envoyer,
+           MenuServeurs, PanneauServeur, PanneauZone, PanneauCatalogue, PanneauMeuble, PanneauRangement, PanneauEnvoi, PanneauDirect, PanneauNouveau)
 SUIVIS = ((bpy.app.handlers.depsgraph_update_post, change), (bpy.app.handlers.load_post, charge),
           (bpy.app.handlers.undo_post, revenu), (bpy.app.handlers.redo_post, revenu))
 
@@ -1514,4 +1822,5 @@ def unregister():
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)
     scene.Etat.zone = scene.Etat.dessin = scene.Etat.sources = None
-    CLASSEUR['r'], DEMANDE['ids'] = None, []
+    CLASSEURS.clear()
+    DEMANDE['ids'] = []

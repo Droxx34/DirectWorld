@@ -30,14 +30,16 @@ Sur la page, en anglais : « Claude, start to finish » ou « Me, guided », « 
 | Catalogue du serveur, Ajouter dans la zone, Au pixel près | Server catalogue, Add to the area, Pixel precise |
 | Meuble choisi, Déplacer, Supprimer | Selected item, Move, Delete |
 | Rangement, Trier avec Claude, Trier à la main | Sorting, Sort with Claude, Sort by hand |
-| Envoyer en jeu, Envoyer la zone | Send to the game, Send area |
-| Nouveau meuble, Envoyer ce meuble | New furniture, Send this furniture |
+| Envoyer en jeu, Envoyer sur « … » | Send to the game, Send to "…" |
+| Nouveau meuble | New furniture |
 | En direct avec Claude, En direct : allumé | Live with Claude, Live: on |
 | Pause, Tout montrer, Envoyer en jeu | Pause, Show everything, Send to the game |
 | Dans le tchat du jeu : Le recevoir, Plus tard | Get it, Later |
 | Se pose : au sol, au mur, au plafond | Goes on: floor, wall, ceiling |
 | Au clic : rien, s'asseoir, ouvrir un coffre, lancer une commande | On click: nothing, sit down, open a chest, run a command |
-| Dossier « plugins » du serveur, Relier un serveur à distance | Server "plugins" folder, Connect a remote server |
+| Serveur, Ajouter un serveur…, Changer son accès… | Server, Add a server…, Change its access… |
+| Renommer…, Retirer de la liste… | Rename…, Remove from the list… |
+| Cette pièce vient de « … » | This room comes from "…" |
 
 Tout le reste (sans `source/` si tu lis le dépôt GitHub) : `source/blender/directworld/langue.py` et `source/src/main/resources/anglais.json` (chaque phrase française et son anglais).
 

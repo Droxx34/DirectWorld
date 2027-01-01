@@ -26,6 +26,9 @@ def empreintes(cles):
                      for c in cles.replace('"', '').split(',') if c.strip())
 
 
+NOTRE = re.compile(r'directworld(-[a-z0-9-]+)?')          # les accès rclone créés par « Ajouter un serveur »
+
+
 class Panne(OSError):
     """Une erreur de rclone : une ligne courte à montrer, et tout ce qu'il a dit."""
 
@@ -47,18 +50,35 @@ class SansPlugins(OSError):
     """Connecté, mais il n'y a pas de dossier « plugins »."""
 
 
+def a_distance(distant):
+    """« serveur:plugins » est un accès rclone ; « C:\\ » est un dossier."""
+    return bool(re.match(r'[^:/\\]{2,}:', distant))
+
+
+def dossier_plugins(chemin):
+    """Le dossier « plugins » d'un serveur de ce PC, que la personne ait donné celui-là ou celui du serveur."""
+    chemin = os.path.expanduser(chemin.strip().strip('"').strip())
+    if os.path.isdir(os.path.join(chemin, 'plugins')) and chemin:
+        return os.path.join(chemin, 'plugins')
+    if not chemin or not os.path.isdir(chemin):
+        raise OSError(tr("Dossier introuvable : {}", chemin))
+    if os.path.basename(os.path.normpath(chemin)).lower() != 'plugins':
+        raise OSError(tr("Pas de dossier « plugins » dans {}", chemin))
+    return chemin
+
+
 class Serveur:
     """Le dossier « plugins » du serveur : un dossier de ce PC, ou « nom:chemin » d'un rclone déjà réglé."""
 
     def __init__(self, rclone, distant, local):
         self.distant, self.local = distant.strip().rstrip('/\\'), local
-        self.par_rclone = bool(re.match(r'[^:/\\]{2,}:', self.distant))        # « C:\ » est un dossier, « serveur:plugins » non
+        self.par_rclone = a_distance(self.distant)
         self.rclone = shutil.which(rclone or 'rclone') if self.par_rclone else None
 
     def souci(self):
         """Pourquoi on ne peut pas joindre le serveur, ou None."""
         if not self.distant:
-            return tr("Indique le dossier « plugins » du serveur dans les préférences du module")
+            return tr("Ajoute d'abord ton serveur, en haut du panneau")
         if self.par_rclone and not self.rclone:
             return tr("rclone est introuvable : indique-le dans les préférences du module")
         if not self.par_rclone and not os.path.isdir(self.distant):
@@ -87,18 +107,24 @@ class Serveur:
 
     def empreinte(self):
         """L'identité du serveur retenue par rclone, ou ''. Un accès SFTP fait avant la 0.8.1 n'en avait pas : elle est retenue ici, une seule fois."""
-        if not self.par_rclone or not self.rclone or self.distant.split(':')[0] != 'directworld':
+        if not self.par_rclone or not self.rclone or not NOTRE.fullmatch(self.distant.split(':')[0]):
             return ''
-        r = self._regle('directworld')
+        nom = self.distant.split(':')[0]
+        r = self._regle(nom)
         if r.get('type') == 'sftp' and not r.get('host_keys') and not r.get('known_hosts_file'):
             try:
-                self._lancer('lsf', '--dirs-only', RETENIR, 'directworld:')
+                self._lancer('lsf', '--dirs-only', RETENIR, nom + ':')
             except Panne as ex:
                 if 'unknown flag' in ex.tout:
                     raise trop_vieux() from None
                 raise
-            r = self._regle('directworld')
+            r = self._regle(nom)
         return empreintes(r.get('host_keys', ''))
+
+    def oublier(self, nom):
+        """Efface l'accès rclone fait ici. Un accès que la personne avait déjà, sous un autre nom, n'est jamais touché."""
+        if self.par_rclone and self.rclone and NOTRE.fullmatch(nom) and self.distant.split(':')[0] == nom:
+            self._lancer('config', 'delete', nom)
 
     def _noms(self, sorte, chemin):
         return [n for n in self._lancer('lsf', sorte, chemin).decode('utf-8').split('\n') if n]
@@ -234,7 +260,7 @@ def _relier(exe, nom, genre, hote, port, utilisateur, mot_de_passe, nouvelle_ide
         vus, chemin = _plugins(s, essai, *((RETENIR,) if sftp and not cle else ()))
         vus = ', '.join(vus[:8]) or tr("aucun")
         if chemin is None and garder:
-            raise SansPlugins(tr("Aucun dossier « plugins » ici : l'accès d'avant est gardé. Dossiers vus : ") + vus)
+            raise SansPlugins(tr("Aucun dossier « plugins » ici : rien n'est changé. Dossiers vus : ") + vus)
         if sftp:
             cle = s._regle(essai).get('host_keys')
             if not cle:

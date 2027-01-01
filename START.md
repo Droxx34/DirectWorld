@@ -36,6 +36,8 @@ Then, to watch furniture being built before your eyes: open Blender, N key, Dire
 
 **For Claude to arrange the furniture for you**, you also need the Blender connector (MCP). Say: "Help me set up the Blender connector". Without it, you place with the mouse; live creation works.
 
+**Several servers?** In Blender, at the top of the DirectWorld tab, the "Server" menu lets you add more and switch between them. Each one needs its own DirectWorld plugin.
+
 The plugin and the Blender panel follow your language: French if your game or computer is in French, English otherwise. To choose the panel's language yourself: Blender, Preferences, Add-ons, DirectWorld, "Langue / Language", then restart Blender.
 
 ## If you get stuck

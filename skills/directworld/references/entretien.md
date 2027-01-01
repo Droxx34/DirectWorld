@@ -7,7 +7,7 @@ Le plugin et le module Blender vont ensemble : même version des deux côtés. `
 1. Le skill : pris sur GitHub, reprends-le (dans Claude Code : `claude plugin update directworld@directworld`) ; reçu en zip, la personne le remplace par le nouveau.
 2. Module : Blender fermé, `python outils/installer.py --blender`.
 3. Plugin : `python outils/installer.py --serveur <dossier> --plugin`. L'ancien jar part dans `directworld_ancien`, à côté de `plugins`. À distance, si tu déposes par l'accès de Blender :
-   `--distant directworld --deposer`, qui range l'ancien. Sinon elle **retire**
+   `--distant directworld --deposer`, qui range l'ancien. Plusieurs serveurs : un par un, avec le nom de chacun (`relier.md`). Sinon elle **retire**
    l'ancien `DirectWorld-*.jar` de `plugins`, puis dépose le nouveau. Jamais les deux ensemble.
 4. Redémarrage, puis `/directworld verifier`.
 

@@ -27,8 +27,7 @@ Aménager une zone d'un serveur Minecraft depuis Blender, avec les meubles déj�
 En jeu : `//wand`, les deux coins, `/directworld exporter salon`. Dans Blender, onglet DirectWorld (touche N) : ouvrir, placer,
 envoyer. En jeu : `/directworld poser salon`.
 
-Dans les préférences du module, indiquer le dossier `plugins` du serveur : un dossier du PC, ou `nom:chemin/plugins` d'un accès
-[rclone](https://rclone.org) déjà réglé. Les images viennent du jeu installé sur le PC et du pack du serveur.
+Dans le même onglet, « Ajouter un serveur » : un dossier du PC, ou un hébergeur en SFTP ou FTP (avec [rclone](https://rclone.org)). Il peut y en avoir plusieurs. Les images viennent du jeu installé sur le PC et du pack du serveur.
 
 | Commande | Effet |
 |---|---|

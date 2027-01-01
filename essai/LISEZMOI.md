@@ -1,4 +1,4 @@
-**Essais qui ouvrent Blender (`5_` à `10_`, `connecteur_dans_blender.py`) : jamais avec les vrais réglages de la personne.** Ils enregistrent des préférences ;
+**Essais qui ouvrent Blender (`5_` à `11_`, `14_`, `connecteur_dans_blender.py`) : jamais avec les vrais réglages de la personne.** Ils enregistrent des préférences ;
 avec `--factory-startup` seul, ils pourraient remplacer les siennes par des réglages d'usine. Crée d'abord un dossier temporaire, puis donne-le à Blender :
 `export BLENDER_USER_RESOURCES=$(mktemp -d)` (Windows, PowerShell : `$env:BLENDER_USER_RESOURCES = (New-Item -ItemType Directory "$env:TEMP\dw_essai").FullName`).
 Sans ça, `bac_a_sable.py` les arrête tout de suite, avant toute écriture. Un nouvel essai avec Blender commence par `import bac_a_sable`.
@@ -28,6 +28,7 @@ module a son anglais. `joueur/langues.js` : un joueur français, un anglais, un 
 `11_arrivee.py` : un meuble envoyé entre tout seul au catalogue de la zone ouverte et dans sa catégorie ; une retouche change celui qui est placé. Même commande que `6_nouveau.py`.
 `12_page.js` : la page d'installation, avec et sans base ; aucune ligne ne doit tourner sans fin. `node essai/12_page.js` (Playwright), `LANGUE_EN=1` pour l'anglais.
 `13_sftp.py` : un hébergeur SFTP qui ne répond jamais aux commandes ; relier, lire, envoyer, accès d'avant la 0.10.4, `installer.py`. `python essai/13_sftp.py <rclone>` (paramiko).
+`14_serveurs.py` : plusieurs serveurs ; reprise des réglages d'avant la 0.11.0, zone liée à son serveur, envoi au bon endroit, deux accès SFTP, retrait. Sa commande est en haut du fichier.
 `10_direct.py` : la création en direct et tout ce qu'elle refuse ; `joueur/recevoir.js` ensuite : le message « Le recevoir », sur un serveur à deux places.
 `joueur/verifier.js` : `/directworld verifier`, quand le joueur a reçu, refusé ou raté le pack.
 

@@ -68,7 +68,7 @@ premier = next(iter(z.catalogue))
 garde = scene.creer(premier, z, (4.5, 1.5, 4.5))
 
 envoyer('Toilette X', '#e0e0e0')
-verif('« Le recevoir » pas cliqué : rien au catalogue', not attendre(lambda: 'toilette_x' in z.catalogue, 6) and 'toilette_x' in panneau.ATTENDUS)
+verif('« Le recevoir » pas cliqué : rien au catalogue', not attendre(lambda: 'toilette_x' in z.catalogue, 6) and ('toilette_x', 'directworld') in panneau.ATTENDUS)
 ajouter('toilette_x')
 ok = attendre(lambda: 'toilette_x' in z.catalogue)
 verif(f'arrivé dans la zone ouverte : {e.message}', ok and len(z.catalogue) == n + 1)

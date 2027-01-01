@@ -23,6 +23,7 @@ Parle la langue de la personne, en phrases simples : elle n'est pas forcément d
 | « DirectWorld, étape … » | un bouton de la page : `references/page.md` |
 | « crée-moi un canapé », « refais ce meuble » | `references/direct.md` : il se construit sous ses yeux dans Blender. Puis `references/meubles.md` |
 | « meuble cette pièce » | partie 2 ci-dessous. Disposer toi-même les meubles demande le connecteur Blender |
+| « j'ai plusieurs serveurs », « ajoute mon autre serveur » | `references/relier.md`, « Plusieurs serveurs » |
 | « le MCP de Blender », « place les meubles à ma place » | `references/blender.md` |
 | « range mes meubles » | carte « Rangement », coût annoncé avant |
 | « ça ne marche pas » | demande `/directworld verifier` en jeu, puis tableau du bas |
@@ -58,7 +59,8 @@ Ne crée jamais la page d'installation avant sa réponse : elle garde des donné
 | WorldEdit | obligatoire, pour choisir la zone |
 | Meubles | CraftEngine (gratuit, essayé en 26.12.3) ou Oraxen (payant, essayé en 1.222.1). Aucun des deux : installe CraftEngine. Nexo, ItemsAdder, plugin privé : adaptateur à écrire, voir `references/adapter.md` |
 | PC | Blender 4.2 ou plus, et le jeu Minecraft de la même version lancé une fois (pour ses images) |
-| Serveur à distance | [rclone](https://rclone.org) ; Blender le règle, bouton « Relier un serveur à distance » |
+| Serveur à distance | [rclone](https://rclone.org) ; Blender le règle, bouton « Ajouter un serveur » |
+| Plusieurs serveurs | oui, chacun avec son plugin DirectWorld : menu « Serveur » en haut du panneau, `references/relier.md` |
 | Pour que tu disposes les meubles | recommandé : le connecteur Blender (MCP), avec Claude sur le même PC : `references/blender.md`. Pas besoin de lui pour créer un meuble en direct. Sans lui, donne des scripts à coller dans l'onglet Scripting |
 | Joueurs | Java, même version que le serveur, pack accepté. Bedrock et versions plus anciennes : voir « Les limites » de `references/pack.md`, à dire avant d'installer |
 
@@ -74,7 +76,7 @@ Un meuble à créer pour cette pièce ? Partie 3 d'abord, pour tous ; exporte en
 1. En jeu : `//wand`, les deux coins opposés, **sol, murs et plafond compris**, puis `/directworld exporter salon`. La pièce doit être éclairée et
    vide : un monstre, un animal ou un joueur à la place d'un meuble empêche de le poser.
 2. Blender, touche N, onglet DirectWorld : actualiser, choisir `salon`, Ouvrir. Le curseur « Couper à » enlève le plafond pour voir dedans.
-3. Placer les meubles, à la souris ou par toi (voir plus bas). Carte « Envoyer en jeu », « Envoyer la zone ».
+3. Placer les meubles, à la souris ou par toi (voir plus bas). Carte « Envoyer en jeu », « Envoyer sur « … » » : le nom est celui du serveur de la pièce.
 4. En jeu : `/directworld poser salon`. Pour tout retirer : `/directworld annuler salon`.
 
 Pas de pièce ? Propose-lui d'en faire une, à un endroit vide (sol à y=64 ici), sans toucher au reste : `//pos1 0,64,0`, `//pos2 8,68,8`,
@@ -114,7 +116,7 @@ voit le meuble se construire, demande ses retouches, dit oui, et le reçoit d'un
 Sinon, lis `references/meubles.md`, puis :
 
 1. Construis-le avec `atelier.fabriquer(...)`, regarde-le avec `atelier.regarder(...)`, corrige, puis montre l'image à la personne.
-2. La personne ouvre la carte « Nouveau meuble », vérifie les réglages et clique « Envoyer ce meuble ».
+2. La personne ouvre la carte « Nouveau meuble », choisit le serveur en haut du panneau, vérifie les réglages et clique « Envoyer sur « … » ».
 3. En jeu : elle clique « Le recevoir » dans le tchat, ou tape `/directworld ajouter <id>`. Le plugin de meubles refait son pack : les joueurs connectés le reçoivent à nouveau, donc
    regroupe les ajouts et évite les heures pleines.
 4. Quelques secondes après, il est dans le catalogue de la zone ouverte dans Blender, rangé dans sa catégorie. Pas là ? Bouton « Actualiser ».

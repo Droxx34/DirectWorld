@@ -8,7 +8,7 @@ Dossier : <dossier de travail>/direct. Claude y écrit un fichier par meuble (bu
 
 « matieres » et « cubes » : comme atelier.fabriquer. Changer le fichier refait seulement ce qui a changé. « fini » à false : la suite arrive.
 Le module répond dans retour.json (et retour.png : le meuble vu de quatre côtés), et dit dans etat.json qu'il écoute.
-envoyer.json, {"nom": "Buffet"} : Blender envoie ce meuble au serveur ; seulement après le oui de la personne."""
+envoyer.json, {"nom": "Buffet", "serveur": "Survie"} : Blender envoie ce meuble au serveur choisi ; seulement après le oui de la personne."""
 import json
 import math
 import os
@@ -275,17 +275,19 @@ def arrives(dossier):
 
 
 def a_envoyer(dossier):
-    """Le nom du meuble à envoyer, une seule fois ; None s'il n'y a rien."""
+    """(Nom du meuble à envoyer, nom du serveur ou None), une seule fois ; (None, None) s'il n'y a rien."""
     f = os.path.join(dossier, 'envoyer.json')
     if not os.path.isfile(f) or not time.time() - os.path.getmtime(f) > .3:
-        return None
+        return None, None
     vieux = time.time() - os.path.getmtime(f) > 60
     try:
         with open(f, encoding='utf-8-sig') as r:
             d = json.loads(r.read(1000))
     finally:
         os.remove(f)
-    return d['nom'].strip() if not vieux and isinstance(d, dict) and isinstance(d.get('nom'), str) else None
+    if vieux or not isinstance(d, dict) or not isinstance(d.get('nom'), str):
+        return None, None
+    return d['nom'].strip(), d['serveur'].strip() if isinstance(d.get('serveur'), str) else None
 
 
 def oublier():

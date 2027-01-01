@@ -94,8 +94,8 @@ vérifiée, et à la fin** (`page.md`, « Ce que tu écris »), ou en le disant 
 2. Blender manque : Windows `winget install --id BlenderFoundation.Blender -e`, Mac `brew install --cask blender`. Windows peut demander une autorisation :
    la personne l'accepte. Ça échoue ou il n'y a pas winget : blender.org, elle l'installe. Puis le module, partie 3.
 3. Serveur sur ce PC : dépose comme en partie 4, et règle le dossier dans Blender (`relier.md`).
-4. Serveur à distance : rclone, puis la personne ouvre Blender et clique **« Relier un serveur à distance »**. Elle seule tape le mot de passe. Blender crée un accès
-   rclone nommé `directworld`. **N'affiche ni n'ouvre jamais la configuration de rclone** (`rclone config show`, `rclone.conf`) : le mot de passe y est. N'utilise
+4. Serveur à distance : rclone, puis la personne ouvre Blender et clique **« Ajouter un serveur »**. Elle seule tape le mot de passe. Blender crée un accès
+   rclone nommé `directworld` (le premier serveur ; un deuxième : `directworld-<nom>`, et `--distant` accepte aussi le nom écrit dans Blender, voir `relier.md`). **N'affiche ni n'ouvre jamais la configuration de rclone** (`rclone config show`, `rclone.conf`) : le mot de passe y est. N'utilise
    aucun autre accès que tu y verrais. Avant de lui demander ce geste, essaie `--distant directworld` : s'il répond, un accès existe déjà. Mets `relier` à `accord`, avec le
    dossier trouvé et les plugins vus dans `detail`, pour qu'elle reconnaisse son serveur ; elle clique « Garder cet accès », ou en règle un autre dans Blender.
    Elle clique « C'est relié » : vérifie avec la même commande, et seulement alors écris `ok`. Sinon `probleme`, et la raison.

@@ -7,7 +7,8 @@ Carte « En direct avec Claude » du panneau Blender (« Live with Claude »). T
 
 Lis `~/DirectWorld/direct/etat.json` (le « Dossier de travail » des préférences du module, s'il a été changé).
 
-- `"actif": true` et une `heure` de moins de 30 secondes : il écoute. `minecraft` : la version du serveur si une zone est ouverte ; `serveur` : l'envoi est réglé.
+- `"actif": true` et une `heure` de moins de 30 secondes : il écoute. `minecraft` : la version du serveur si une zone est ouverte ; `serveur` : l'envoi est réglé ;
+  `nom_serveur` : celui qui est choisi dans Blender ; `serveurs` : tous ceux de la liste.
 - Sinon, dis-le en une phrase : « Ouvre Blender, touche N, onglet DirectWorld, et allume “En direct” : tu le verras se construire. » Continue dès que c'est fait.
   Ne l'allume pas à sa place. Elle ne veut pas, ou tu n'as pas accès à son PC : `atelier.fabriquer`, comme dans `meubles.md`.
 
@@ -42,14 +43,15 @@ dans la catégorie du serveur qui porte déjà ce nom, sinon dans une nouvelle. 
 
 ## L'envoyer en jeu
 
-1. Demande : « Je l'envoie sur ton serveur ? » Si `clic` vaut `commande`, montre la commande. **Attends son oui**, pour ce meuble et cette version. Elle peut aussi cliquer
-   « Envoyer en jeu » elle-même.
-2. Après son oui seulement, écris `~/DirectWorld/direct/envoyer.json` : `{"nom": "Tabouret"}`. C'est Blender qui envoie, avec l'accès déjà réglé.
-3. `retour.json` dit `attend` si elle a coché « Demander avant chaque envoi » : dis-lui de cliquer « Envoyer » dans Blender ; `pas_envoye` : elle a refusé, n'insiste pas.
+1. Relis `etat.json`, puis demande, avec le nom du serveur choisi : « Je l'envoie sur « Survie » ? » Si `clic` vaut `commande`, montre la commande. **Attends son oui**, pour ce meuble et cette version. Elle peut aussi cliquer
+   « Envoyer sur « … » » elle-même.
+2. Après son oui seulement, écris `~/DirectWorld/direct/envoyer.json` : `{"nom": "Tabouret", "serveur": "Survie"}`, le nom
+   pour lequel elle a dit oui. C'est Blender qui envoie. Un autre serveur est choisi entre-temps ? Il refuse : demande-lui de choisir le bon en haut du panneau, tu ne le fais pas pour elle.
+3. `retour.json` dit `attend` si elle a coché « Demander avant chaque envoi » : dis-lui de cliquer « Envoyer sur « … » » dans Blender ; `pas_envoye` : elle a refusé, n'insiste pas.
    Il dit enfin `envoye`, ou `erreur` et sa `raison` (« Un envoi est déjà en cours » : réessaie).
 4. Dis-lui : « Dans le jeu, clique **Le recevoir** dans le tchat : tu l'auras en main. » Le message arrive en moins de dix secondes aux joueurs qui ont le droit
    `directworld.admin`. Rien ne s'ajoute sans ce clic, car chaque ajout recharge le pack de tous les joueurs. Raté ? `/directworld recevoir <id>`.
 5. Après son clic, `retour.json` dit `au_catalogue`, avec la `categorie` : il est aussi dans le catalogue de Blender, sans rouvrir la zone. Dis-le-lui, et propose de le placer.
-   `zone` à `false` : aucune zone n'est ouverte, qu'elle en ouvre une. Rien après trente minutes : le bouton « Actualiser » le prend.
+   `zone` à `false` : aucune zone de ce serveur n'est ouverte, qu'elle en ouvre une. Rien après trente minutes : le bouton « Actualiser » le prend.
 
 Il faut le plugin DirectWorld 0.10.0 ou plus sur le serveur. En 0.9 : il n'entre pas tout seul au catalogue de Blender (`/directworld exporter`, puis Ouvrir). Plus ancien : pas de message, `/directworld ajouter <id>` puis `/directworld donner <id>`.

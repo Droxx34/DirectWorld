@@ -247,17 +247,17 @@ def rc(*a, texte=True):
     return r.stdout.decode('utf-8', 'replace') if texte else r.stdout
 
 
-def identite():
+def identite(nom):
     """SFTP : un accès fait avant la 0.8.1 ne vérifiait pas à qui il parle. rclone retient l'identité du serveur, une seule fois.
     La configuration est lue ici sans jamais être montrée : il n'en sort que l'empreinte, qui n'est pas un secret."""
     def lire():
-        return dict([m.strip() for m in l.split('=', 1)] for l in rc('config', 'show', 'directworld').splitlines() if '=' in l)
+        return dict([m.strip() for m in l.split('=', 1)] for l in rc('config', 'show', nom).splitlines() if '=' in l)
     r = lire()
     if r.get('type') != 'sftp':
         return print('Identité   : pas vérifiée, c\'est du FTP simple (le mot de passe passe en clair)' if r.get('explicit_tls') != 'true' else 'Identité   : certificat vérifié (FTPS)')
     if not r.get('host_keys') and not r.get('known_hosts_file'):
         try:
-            rc('lsf', '--dirs-only', '--sftp-pin-host-key', 'directworld:')
+            rc('lsf', '--dirs-only', '--sftp-pin-host-key', nom + ':')
         except OSError as e:
             if 'unknown flag' not in str(e):
                 raise
@@ -267,13 +267,33 @@ def identite():
     print('Identité   : retenue,', ', '.join('SHA256:' + base64.b64encode(hashlib.sha256(base64.b64decode(c)).digest()).decode().rstrip('=') for c in cles) or 'known_hosts')
 
 
+def du_panneau(acces):
+    """Le nom que la personne a donné à son serveur dans Blender (« Survie ») devient son accès ; le reste ne change pas."""
+    if ':' in acces or acces + ':' in rc('listremotes').split():
+        return acces
+    try:
+        with open(os.path.join(os.path.expanduser('~'), 'DirectWorld', 'serveurs.json'), encoding='utf-8') as f:
+            l = json.load(f)['serveurs']
+    except (OSError, ValueError, KeyError):
+        return acces
+    s = next((s for s in l if s['nom'].casefold() == acces.casefold()), None)
+    if not s:
+        if l:
+            sys.exit(f"Pas de serveur « {acces} » dans Blender. Il y a : " + ', '.join(s['nom'] for s in l))
+        return acces
+    if not re.match(r'[^:/\\]{2,}:', s['acces']):
+        sys.exit(f"« {s['nom']} » est un dossier de ce PC : --serveur \"{os.path.dirname(os.path.normpath(s['acces']))}\"")
+    print('Serveur    :', s['nom'])
+    return s['acces']
+
+
 def dossier_distant(acces):
     """« directworld » ou « directworld: » : cherche « plugins » comme le fait Blender ; un chemin complet est pris tel quel."""
     acces = acces if ':' in acces else acces + ':'
     if not acces.endswith(':'):
         return acces.rstrip('/')
     if acces not in rc('listremotes').split():
-        sys.exit(f"L'accès « {acces[:-1]} » n'existe pas encore : la personne le règle dans Blender, « Relier un serveur à distance »")
+        sys.exit(f"L'accès « {acces[:-1]} » n'existe pas encore : la personne le règle dans Blender, « Ajouter un serveur »")
     a_voir = ['']
     for _ in range(3):
         suite = []
@@ -300,8 +320,10 @@ def envoyer(f, vers):
 
 
 def distant(acces, minecraft, oui):
-    if acces.split(':')[0] == 'directworld' and 'directworld:' in rc('listremotes').split():
-        identite()
+    acces = du_panneau(acces)
+    nom = acces.split(':')[0]
+    if re.fullmatch(r'directworld(-[a-z0-9-]+)?', nom) and nom + ':' in rc('listremotes').split():
+        identite(nom)
     d = dossier_distant(acces)
     la = {n: int(t) for t, n in (l.split(';', 1) for l in rc('lsf', '--files-only', '--format', 'sp', d).splitlines() if l.lower().endswith('.jar'))}
     connus = {'WorldEdit': r'worldedit', 'CraftEngine': r'craft-?engine', 'Oraxen': r'oraxen', 'Nexo': r'nexo', 'ItemsAdder': r'itemsadder'}

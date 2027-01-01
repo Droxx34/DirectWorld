@@ -19,7 +19,7 @@ file creation" in Settings, "Capabilities". These menus are sometimes renamed: h
 
 ## 2. Choose where to talk to Claude
 
-- **Claude Code, on your computer** (the app's Code tab): it can do everything, Blender included, once you agree. Three things stay yours: typing your password in Blender,
+- **Claude Code, on your computer** (the app's Code tab, with "Local" chosen under the text box, not "Cloud"): it can do everything, Blender included, once you agree. Three things stay yours: typing your password in Blender,
   saying yes before files are added, restarting your server.
 - **The Claude app on your computer**, with the Blender connector: it makes and places furniture in your Blender; you put the files on the server.
 - **The website or your phone**: it prepares the files and guides you; it cannot reach your computer or your server.

@@ -19,7 +19,7 @@ file creation » dans Réglages, « Capabilities ». Ces menus changent parfois 
 
 ## 2. Choisir où parler à Claude
 
-- **Claude Code, sur ton PC** (l'onglet Code de l'application) : il peut tout faire, Blender compris, après ton accord. Tu gardes trois gestes : taper ton mot de passe dans Blender,
+- **Claude Code, sur ton PC** (l'onglet Code de l'application, avec « Local » choisi sous la zone de texte, pas « Cloud ») : il peut tout faire, Blender compris, après ton accord. Tu gardes trois gestes : taper ton mot de passe dans Blender,
   dire oui avant le dépôt, redémarrer ton serveur.
 - **L'application Claude sur ton PC**, avec le connecteur Blender : il crée et place les meubles dans ton Blender ; tu déposes les fichiers sur le serveur.
 - **Le site ou le téléphone** : il prépare les fichiers et te guide ; il ne peut toucher ni à ton PC ni à ton serveur.

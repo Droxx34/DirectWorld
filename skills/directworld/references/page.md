@@ -9,7 +9,8 @@ en anglais). **Obligatoire** : crée-la avant toute question, c'est elle qui les
 2. Déclare deux capacités, si ton outil d'artefact le permet : `comments` avec `{}`, et `db` avec `{"rules":[{"path":"","read":"owner","write":"owner"}]}`.
    Sans elles, la page marche quand même : ses boutons copient la phrase, et la personne te la colle.
 3. Écris dans sa base le document `etat/claude` : `{"mode":"pc"}` **seulement** si tu lances des commandes sur le PC de la personne
-   (vérifie : `installer.md`, partie 1), sinon `{"mode":"chat"}`. Avec `chat`, le choix « Claude, de A à Z » explique comment l'avoir.
+   (Claude Code en local ; pas une session « Cloud » ; vérifie : `installer.md`, partie 1), sinon `{"mode":"chat"}`. Avec `chat`, le choix « Claude, de A à Z » envoie la personne vers l'onglet Code.
+   N'oublie pas `pc` quand c'est vrai. Si tu reçois quand même « Occupe-toi de tout » sans atteindre son PC : écris `chat`, et explique-lui en une ligne.
 4. Donne le lien, et dis en une ligne : « Réponds sur la page, je m'occupe de la suite. » Ne repose pas ses questions ici. Puis termine ta réponse : son clic te réveille.
 
 Une seule page : si elle existe, redonne-la. Pas d'outil d'artefact ? Dis-le en une ligne, et suis `installer.md` dans la conversation.

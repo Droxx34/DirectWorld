@@ -6,11 +6,11 @@ But : la personne tape une phrase, tu fais le reste. Annonce les étapes en une 
 
 ## 1. Où es-tu ?
 
-- **Tu peux lancer des commandes sur son PC** (Claude Code, connexion à son ordinateur) : tu peux tout faire si elle le choisit, voir « De A à Z ». Vérifie que c'est
+- **Tu peux lancer des commandes sur son PC** (Claude Code en session locale, connexion à son ordinateur) : tu peux tout faire si elle le choisit, voir « De A à Z ». Vérifie que c'est
   bien son PC : si `outils/installer.py` ne trouve ni Blender ni Minecraft alors qu'elle les a, tu es dans un ordinateur à part. Passe au cas suivant.
 - **Sinon** (application web ou téléphone) : `python outils/installer.py --fichiers <dossier>` fait les deux fichiers, le jar du plugin et le zip du module : donne-les-lui. La page la guide pour la suite.
   Ici, tu n'atteins ni son PC ni son serveur, même avec un mot de passe (n'en accepte pas). Elle veut que tu fasses tout ? Application Claude sur son PC,
-  onglet Code, `/directworld installer`. Le skill n'y est pas ? `claude plugin install directworld --marketplace Droxx34/DirectWorld`.
+  onglet Code, **session « Local »** (le choix est sous la zone de texte ; en « Cloud », tu es dans un ordinateur à part), puis `/directworld installer`. Le skill n'y est pas ? `claude plugin install directworld --marketplace Droxx34/DirectWorld`.
 
 ## 2. Le tour des lieux
 

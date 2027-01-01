@@ -22,7 +22,8 @@ Parle la langue de la personne, en phrases simples : elle n'est pas forcément d
 | « montre-moi la visite », « comment ça marche ? » | la page, voir juste dessous |
 | « DirectWorld, étape … » | un bouton de la page : `references/page.md` |
 | « crée-moi un canapé », « refais ce meuble » | `references/direct.md` : il se construit sous ses yeux dans Blender. Puis `references/meubles.md` |
-| « meuble cette pièce » | partie 2 ci-dessous |
+| « meuble cette pièce » | partie 2 ci-dessous. Disposer toi-même les meubles demande le connecteur Blender |
+| « le MCP de Blender », « place les meubles à ma place » | `references/blender.md` |
 | « range mes meubles » | carte « Rangement », coût annoncé avant |
 | « ça ne marche pas » | demande `/directworld verifier` en jeu, puis tableau du bas |
 | « un joueur ne voit pas les meubles » | `references/pack.md` |
@@ -58,7 +59,7 @@ Ne crée jamais la page d'installation avant sa réponse : elle garde des donné
 | Meubles | CraftEngine (gratuit, essayé en 26.12.3) ou Oraxen (payant, essayé en 1.222.1). Aucun des deux : installe CraftEngine. Nexo, ItemsAdder, plugin privé : adaptateur à écrire, voir `references/adapter.md` |
 | PC | Blender 4.2 ou plus, et le jeu Minecraft de la même version lancé une fois (pour ses images) |
 | Serveur à distance | [rclone](https://rclone.org) ; Blender le règle, bouton « Relier un serveur à distance » |
-| Pour piloter Blender | le connecteur Blender, avec Claude sur le même PC : `references/blender.md`. Sans lui, donne des scripts à coller dans l'onglet Scripting |
+| Pour que tu disposes les meubles | recommandé : le connecteur Blender (MCP), avec Claude sur le même PC : `references/blender.md`. Pas besoin de lui pour créer un meuble en direct. Sans lui, donne des scripts à coller dans l'onglet Scripting |
 | Joueurs | Java, même version que le serveur, pack accepté. Bedrock et versions plus anciennes : voir « Les limites » de `references/pack.md`, à dire avant d'installer |
 
 ## 1. Installer

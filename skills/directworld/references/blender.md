@@ -1,6 +1,13 @@
 # Relier Claude à Blender
 
-**Pour créer un meuble, pas besoin de ce lien** : `direct.md`. Il sert à placer les meubles dans une zone à sa place.
+C'est le connecteur Blender, qu'on appelle aussi « MCP de Blender ». **Recommandé pour que tu disposes les meubles dans la pièce** ; inutile pour en créer.
+
+| | Sans lui | Avec lui |
+|---|---|---|
+| Ouvrir une zone, placer à la souris, envoyer, poser | oui | oui |
+| Créer un meuble en direct, le retoucher, le recevoir (`direct.md`, toi sur son PC) | oui | oui |
+| Que tu places les meubles dans la pièce à sa place | non : tu la guides, ou tu lui donnes un script à coller | oui |
+| Créer un meuble depuis l'application Claude, en mode conversation | script à coller | oui |
 
 But : que tu puisses construire et placer dans le Blender de la personne. Sans ce lien, DirectWorld marche quand même : elle place à la souris, et tu
 lui donnes des scripts à coller (Blender, onglet « Scripting », « New », coller, bouton ▶).

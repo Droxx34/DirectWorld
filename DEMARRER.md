@@ -34,6 +34,8 @@ ou écris « installe DirectWorld ». Il te demande de choisir : le guide visuel
 
 Ensuite, pour voir un meuble se construire sous tes yeux : ouvre Blender, touche N, onglet DirectWorld, allume « En direct », et demande-le à Claude Code sur ton PC.
 
+**Pour que Claude dispose les meubles à ta place**, il faut en plus le connecteur Blender (MCP). Dis-lui : « Aide-moi à installer le connecteur Blender ». Sans lui, tu places à la souris ; la création en direct marche.
+
 Le plugin et le panneau de Blender suivent ta langue, français ou anglais. Pour choisir toi-même celle du panneau : Blender, préférences, Add-ons, DirectWorld, « Langue / Language », puis redémarre Blender.
 
 ## Si tu es bloqué

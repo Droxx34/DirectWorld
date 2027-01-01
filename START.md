@@ -34,6 +34,8 @@ or write "install DirectWorld". It asks you to choose: the visual guide, a page 
 
 Then, to watch furniture being built before your eyes: open Blender, N key, DirectWorld tab, turn on "Live", and ask Claude Code on your computer.
 
+**For Claude to arrange the furniture for you**, you also need the Blender connector (MCP). Say: "Help me set up the Blender connector". Without it, you place with the mouse; live creation works.
+
 The plugin and the Blender panel follow your language: French if your game or computer is in French, English otherwise. To choose the panel's language yourself: Blender, Preferences, Add-ons, DirectWorld, "Langue / Language", then restart Blender.
 
 ## If you get stuck
